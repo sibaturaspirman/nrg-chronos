@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CHRONOS 2026 – Photo</title>
+<style>
+@font-face{font-family:"IQOS";font-weight:700;font-style:normal;font-display:block;src:url(assets/iqos-bold.ttf) format("truetype")}
+@font-face{font-family:"IQOS";font-weight:400;font-style:normal;font-display:block;src:url(assets/iqos-regular.ttf) format("truetype")}
+:root{--navy:#021a5c;--blue:#03398f;--ink:#fff;--cyan:#43c8ff;--ice:#7fe3ff;--shadow:rgba(0,10,45,.62);--muted:#a9c2ff;
+  --ease-out:cubic-bezier(.23,1,.32,1);color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;overflow:hidden}
+body{font-family:"IQOS",system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#vp{position:relative;width:100%;height:100%;overflow:hidden}
+#vp.rot90{position:absolute;left:100vw;top:0;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+#vp.rot270{position:absolute;left:0;top:100vh;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(-90deg)}
+.amb{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .35s ease}
+.amb.on{opacity:1}
+.vscan,.scan,.amb{display:none}
+#stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;background:var(--navy)}
+.bg{position:absolute;inset:0;width:1080px;height:1920px;opacity:0;transition:opacity .35s ease}
+.bg.on{opacity:1}
+#fx{position:absolute;inset:0;width:1080px;height:1920px;pointer-events:none}
+
+.screen{position:absolute;inset:0;visibility:hidden;opacity:0}
+.screen.active{visibility:visible;opacity:1;transition:opacity .32s ease-out}
+.screen.leaving{visibility:visible;opacity:0;transition:opacity .16s ease-in}
+.screen.active .rise{animation:rise .42s cubic-bezier(.2,.8,.2,1) both}
+.screen.active .rise.d1{animation-delay:.06s}.screen.active .rise.d2{animation-delay:.12s}.screen.active .rise.d3{animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+.abs{position:absolute;margin:0}
+.glitching .jit{animation:jit .3s steps(4) both}
+@keyframes jit{0%{transform:translate(0,0)}25%{transform:translate(-7px,0)}50%{transform:translate(5px,0)}75%{transform:translate(-3px,0)}100%{transform:none}}
+
+/* ---- "Art for the Curious" type: big white caps, lines cascade to the right ---- */
+.stag{position:absolute;margin:0;font-weight:700;color:#fff;letter-spacing:-.025em;line-height:.9;white-space:nowrap;text-shadow:0 8px 30px rgba(0,25,110,.35)}
+.stag span{display:block}
+.stag .i1{margin-left:.55em}.stag .i2{margin-left:1.1em}
+.stag.ice{color:#c6f5ff}
+.body{left:140px;width:800px;text-align:center;font-weight:400;font-size:36px;line-height:46px;color:#fff;text-shadow:0 2px 14px rgba(0,25,110,.4)}
+.kicker{left:0;width:1080px;text-align:center;font-weight:700;font-size:34px;letter-spacing:.24em;color:#c6f5ff}
+.lead{font-weight:400;font-size:38px;line-height:46px;color:#fff}
+.logo{left:0;top:110px;width:1080px;height:84px;object-fit:contain}
+
+/* ---- pill buttons ---- */
+.cta{position:absolute;left:270px;width:540px;height:124px;padding:0;border:0;border-radius:62px;background:#12e4ff;color:#03123a;cursor:pointer;font-family:inherit;font-weight:700;font-size:44px;letter-spacing:.2em;outline:none;
+  box-shadow:0 12px 32px rgba(0,30,120,.35);transition:opacity .2s ease,transform .15s ease,box-shadow .2s ease}
+.cta .ct{display:block;padding-left:.2em;white-space:nowrap}
+.cta[disabled]{opacity:.35;cursor:default}
+.cta:not([disabled]):active{transform:scale(.97)}
+.cta:focus-visible{outline:4px solid #fff;outline-offset:6px}
+.cta.pulse{animation:pulse .6s ease-out}
+@keyframes pulse{40%{box-shadow:0 0 0 16px rgba(18,228,255,.35),0 12px 32px rgba(0,30,120,.35)}}
+.ghost{left:330px;top:1400px;width:420px;height:96px;padding:0;border:3px solid rgba(255,255,255,.9);border-radius:48px;background:rgba(8,40,140,.25);color:#fff;font-family:inherit;font-weight:700;font-size:30px;letter-spacing:.16em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:16px;outline:none}
+.ghost svg{width:34px;height:34px}.ghost path{fill:none;stroke:#12e4ff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ghost:active{transform:scale(.97)}.ghost[disabled]{opacity:.38;cursor:default}
+.ghost:focus-visible{outline:4px solid #fff;outline-offset:6px}
+
+/* ---- glass panel ---- */
+.panel{position:absolute;border-radius:32px;background:rgba(6,40,150,.42);border:2px solid rgba(170,230,255,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+
+/* consent */
+.alert{left:460px;top:170px;width:160px;height:160px;border-radius:50%;background:#12e4ff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:112px;line-height:1;color:#03123a}
+.ctext{left:160px;width:760px;font-size:36px;line-height:52px;font-weight:400;text-align:center;margin:0}
+.ctext.b{font-weight:700}
+.hr{left:160px;width:760px;height:2px;background:rgba(255,255,255,.7)}
+
+/* lens picker */
+.lens{position:absolute;top:580px;width:280px;height:980px;padding:0;border:0;background:none;color:#fff;font-family:inherit;cursor:pointer;outline:none;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s ease,filter .22s ease}
+.lens canvas{position:absolute;left:0;top:0;width:280px;height:840px;display:block}
+.lens .ring{position:absolute;left:0;top:0;width:280px;height:840px;pointer-events:none;border:2px solid rgba(255,255,255,.55);transition:border-color .2s ease,box-shadow .2s ease}
+.lens .ln{position:absolute;left:-20px;right:-20px;top:880px;text-align:center;font-weight:700;font-size:42px;line-height:46px;letter-spacing:.12em}
+#upBtn,#upBtnLens{display:none} /* test upload buttons hidden for now; delete this line to show them again */
+.lens .ln,.lens .ld{display:none} /* filter names + descriptions hidden on request (copy update: cards carry no labels) */
+.lens .ld{position:absolute;left:-20px;right:-20px;top:884px;text-align:center;font-weight:400;font-size:26px;line-height:32px;color:#d9ecff}
+.lens .num{position:absolute;left:0;top:-50px;font-size:24px;letter-spacing:.2em;color:#12e4ff;font-weight:700}
+.lens.sel{transform:scale(1.04)}
+.lens.sel .ring{border:4px solid #12e4ff;box-shadow:0 0 30px rgba(18,228,255,.7)}
+.lens.dim{opacity:.5;filter:saturate(.6)}
+.lens:active{transform:scale(.985)}
+.lens:focus-visible .ring{border-color:#fff}
+
+/* capture */
+.pv{position:absolute;left:100px;top:440px;width:880px;height:733px;background:#020a24;overflow:hidden;box-shadow:0 0 0 3px #12e4ff,0 16px 40px rgba(0,20,90,.45)}
+.pv canvas{position:absolute;left:0;top:0;width:880px;height:733px;display:block}
+.hud{position:absolute;inset:0;pointer-events:none}
+.hud .r{position:absolute;top:26px;right:34px;font-weight:700;font-size:26px;letter-spacing:.2em;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(0,0,0,.7)}
+.hud .demo{position:absolute;left:0;right:0;bottom:24px;text-align:center;font-size:22px;letter-spacing:.16em;color:#d9ecff;text-shadow:0 0 10px rgba(0,0,0,.8)}
+.brk{position:absolute;width:56px;height:56px;border-color:rgba(255,255,255,.9);border-style:solid;border-width:0}
+.brk.tl{left:22px;top:78px;border-left-width:4px;border-top-width:4px}
+.brk.tr{right:22px;top:78px;border-right-width:4px;border-top-width:4px}
+.brk.bl{left:22px;bottom:22px;border-left-width:4px;border-bottom-width:4px}
+.brk.br{right:22px;bottom:22px;border-right-width:4px;border-bottom-width:4px}
+.cd{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-weight:700;font-size:300px;line-height:300px;color:#fff;text-shadow:0 0 40px rgba(18,228,255,.9);opacity:0}
+.cd.go{animation:cdp .9s var(--ease-out) both}
+@keyframes cdp{0%{opacity:0;transform:translateY(-50%) scale(1.5)}20%{opacity:1;transform:translateY(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-50%) scale(.85)}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:flash .42s ease-out}
+@keyframes flash{0%{opacity:0}15%{opacity:.95}100%{opacity:0}}
+.slot{position:absolute;top:1220px;width:270px;height:225px;background:rgba(6,40,150,.35);border:2px solid rgba(255,255,255,.7)}
+.slot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .3s ease}
+.slot.done canvas{opacity:1}
+.slot .ic{position:absolute;left:77px;top:54px;width:112px;height:112px}
+.slot .ic path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round}
+.slot .n{position:absolute;left:0;right:0;top:84px;text-align:center;font-weight:700;font-size:44px;line-height:52px}
+.slot.done .ic,.slot.done .n{opacity:0}
+.slot svg.sl{display:none}
+.slot.next{border:3px solid #12e4ff;animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{border-color:rgba(18,228,255,.3)}}
+.dev{position:absolute;inset:0;background:rgba(2,10,36,.55);opacity:0;pointer-events:none}
+.dev.on{opacity:1;transition:opacity .25s ease}
+.dev .sc{position:absolute;left:0;right:0;top:0;height:110px;transform:translateY(-120px);background:linear-gradient(180deg,transparent,rgba(18,228,255,.18) 60%,rgba(170,240,255,.65) 96%,#fff 100%);box-shadow:0 2px 26px 6px rgba(18,228,255,.6)}
+.dev.on .sc{animation:devsc .9s cubic-bezier(.45,0,.55,1) 2}
+@keyframes devsc{to{transform:translateY(760px)}}
+.dev .t{position:absolute;left:0;right:0;top:300px;text-align:center;font-weight:700;font-size:44px;letter-spacing:.24em;text-shadow:0 0 16px rgba(0,0,0,.7)}
+.dev .p{position:absolute;left:0;right:0;top:370px;text-align:center;font-weight:700;font-size:30px;letter-spacing:.16em;font-variant-numeric:tabular-nums}
+.dev .b{position:absolute;left:36px;right:36px;bottom:30px;height:6px;background:rgba(255,255,255,.18)}
+.dev .b i{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#12e4ff,#fff)}
+
+/* result: strip left, QR column right (vertically centred on the strip) */
+/* two printed strips: a copy tucked behind, rotated, so the guest sees they get 2 pieces */
+.strip{position:absolute;left:80px;top:440px;width:400px;height:1200px;box-shadow:0 0 0 3px #12e4ff,0 18px 44px rgba(0,20,90,.5)}
+.strip canvas{width:400px;height:1200px;display:block}
+.strip.back{left:126px;top:462px;rotate:4deg;box-shadow:0 0 0 3px rgba(18,228,255,.55),0 18px 44px rgba(0,20,90,.55);filter:brightness(.82)}
+.strip.back.reveal{animation-delay:.18s}
+.strip.reveal{animation:stripIn 1s var(--ease-out) both}
+@keyframes stripIn{from{clip-path:inset(-60px -60px 100% -60px);transform:translateY(-12px)}to{clip-path:inset(-60px -60px -60px -60px);transform:none}}
+.qrcard{left:590px;top:740px;width:400px;height:400px;border-radius:32px;background:#fff;padding:36px;box-shadow:0 18px 44px rgba(0,20,90,.4)}
+.qr{position:relative;width:328px;height:328px}
+.qr svg{width:100%;height:100%;display:block}
+.qrmsg{position:absolute;left:36px;right:36px;top:170px;margin:0;text-align:center;color:#03123a;font-size:26px;line-height:32px;font-weight:700}
+#qrRetry{left:590px;top:1148px;width:400px;height:56px;padding:0;border:2px solid #c9a35b;border-radius:28px;background:rgba(243,230,200,.95);color:#1a1206;font-family:inherit;font-weight:700;font-size:20px;letter-spacing:.08em;cursor:pointer;display:none}
+#qrRetry:not([hidden]){display:block}
+.qrcap{left:590px;top:1172px;width:400px;text-align:center;font-weight:700;font-size:28px;letter-spacing:.06em;white-space:nowrap}
+.cta.side{left:590px;top:1252px;width:400px}
+
+
+/* ================= Taste Experience UI skin (overrides the pill / Art-for-the-Curious styling above) ================= */
+.bar{background:#fff}
+.tag{font-size:33.6px;line-height:35px;font-weight:400}
+/* glitch titles: white with drop shadow, red/cyan split while the stage glitches */
+.stag{text-shadow:5px 6px 7px rgba(0,10,45,.62)}
+.stag.ice{color:#fff}
+.stag span{position:relative}
+.stag span::before,.stag span::after{content:attr(data-text);position:absolute;left:0;right:0;text-align:inherit;top:0;opacity:0;text-shadow:none;pointer-events:none}
+.glitching .stag span::before{opacity:.85;color:#ff3d7f;mix-blend-mode:screen;animation:gl1 .3s steps(3) both}
+.glitching .stag span::after{opacity:.85;color:#3ee7ff;mix-blend-mode:screen;animation:gl2 .3s steps(3) both}
+@keyframes gl1{0%{clip-path:inset(10% 0 62% 0);transform:translate(-9px,0)}33%{clip-path:inset(55% 0 20% 0);transform:translate(7px,0)}66%{clip-path:inset(30% 0 45% 0);transform:translate(-5px,0)}100%{clip-path:inset(80% 0 4% 0);transform:translate(3px,0)}}
+@keyframes gl2{0%{clip-path:inset(60% 0 12% 0);transform:translate(8px,0)}33%{clip-path:inset(5% 0 70% 0);transform:translate(-8px,0)}66%{clip-path:inset(40% 0 35% 0);transform:translate(5px,0)}100%{clip-path:inset(15% 0 60% 0);transform:translate(-3px,0)}}
+.body,.lead{text-shadow:4px 5px 6px rgba(0,10,45,.55)}
+.kicker{color:#a9e4ff;text-shadow:4px 5px 6px rgba(0,10,45,.55)}
+/* glitch-art CTA (assets/btn.webp), scales with the button box */
+.cta{left:254.9px;width:570px;height:109.9px;border-radius:0;background:none;color:#fff;font-size:46px;letter-spacing:0;box-shadow:none}
+.cta img{position:absolute;left:-3.035%;top:-34.49%;width:113.25%;height:166.06%;pointer-events:none}
+.cta .ct{position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);padding:0;text-align:center;text-shadow:4px 5px 6px rgba(0,10,45,.62)}
+.cta[disabled]{opacity:.42}
+.cta:focus-visible{outline:4px solid #43c8ff;outline-offset:6px}
+.cta.pulse{animation:pulseG .6s ease-out}
+@keyframes pulseG{0%{filter:drop-shadow(0 0 0 rgba(67,200,255,0))}40%{filter:drop-shadow(0 0 22px rgba(67,200,255,.9))}100%{filter:drop-shadow(0 0 0 rgba(67,200,255,0))}}
+.cta.side{left:590px;width:400px;height:77px;font-size:34px}
+/* chamfered glass panel + outline */
+.panel{border-radius:0;border:0;background:linear-gradient(160deg,rgba(18,70,190,.55),rgba(3,22,80,.72));clip-path:polygon(24px 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%,0 24px)}
+.pline{position:absolute;pointer-events:none;overflow:visible}
+.pline polygon{fill:none;stroke:rgba(150,215,255,.75);stroke-width:2.6}
+.alert{background:linear-gradient(140deg,#43c8ff,#1f6fff);color:#fff;box-shadow:0 0 40px rgba(67,200,255,.6);text-shadow:3px 4px 6px rgba(0,10,45,.4)}
+/* frame cards */
+.lens canvas,.lens .ring{clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.lens .ring{border:2px solid rgba(150,215,255,.6)}
+.lens.sel{filter:drop-shadow(0 0 26px rgba(80,200,255,.95))}
+.lens.sel .ring{border:4px solid #7fe3ff;box-shadow:none}
+.lens .num{color:#7fe3ff}
+.lens .ln{text-shadow:4px 5px 6px rgba(0,10,45,.62)}
+/* capture frame + slots */
+.pv{box-shadow:none;clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+.slot{border:0;background:rgba(4,25,90,.5);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.slot svg.sl{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.slot svg.sl polygon{fill:none;stroke:rgba(255,255,255,.85);stroke-width:3}
+.slot.next{border:0;animation:none}
+.slot.next svg.sl polygon{stroke:#7fe3ff;animation:blinkG 1s ease-in-out infinite}
+@keyframes blinkG{50%{stroke:rgba(127,227,255,.3)}}
+/* result */
+.strip{box-shadow:0 0 0 3px rgba(150,215,255,.85),0 18px 44px rgba(0,20,90,.5)}
+.strip.back{box-shadow:0 0 0 3px rgba(150,215,255,.5),0 18px 44px rgba(0,20,90,.55)}
+.qrcard{border-radius:0;clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);box-shadow:none}
+.qrcap{text-shadow:4px 5px 6px rgba(0,10,45,.62)}
+
+.ghost{border-radius:0;border:2.6px solid rgba(150,215,255,.8);background:rgba(4,30,100,.6);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.ghost path{stroke:#7fe3ff}
+/* admin */
+.hot{position:absolute;left:0;top:0;width:150px;height:150px;z-index:20}
+.admin{position:absolute;inset:0;z-index:30;background:rgba(1,12,45,.9);display:none;padding:110px 70px;color:#fff;font-size:28px;line-height:1.4;overflow:auto;user-select:auto;-webkit-user-select:auto}
+.admin.open{display:block}
+.admin h2{font-size:44px;margin:0 0 6px}
+.admin .s{color:var(--muted);margin:0 0 34px}
+.admin select,.admin input{font:inherit;font-size:26px;color:#fff;background:#072a7c;border:2px solid rgba(255,255,255,.35);border-radius:6px;padding:10px 14px;min-height:64px;width:100%}
+.admin input[type=checkbox]{width:40px;min-height:40px;vertical-align:middle;margin-right:14px}
+.admin label{display:block;margin:0 0 8px;font-weight:700}
+.admin .help{color:var(--muted);font-size:22px;margin:8px 0 30px}
+.admin .row{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+.admin button{font:inherit;font-weight:700;font-size:26px;min-height:72px;padding:0 30px;border-radius:6px;border:2px solid rgba(255,255,255,.4);background:#0a3fa8;color:#fff;cursor:pointer}
+.admin button.pri{background:#1f8dff;border-color:#1f8dff}
+.admin .ok{color:#7ef0b0;min-height:40px;margin-top:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ================= CHRONOS skin (overrides everything above) =================
+   Black curtain background (assets/curtain.jpg), champagne-gold accent #c9a35b, IQOS font everywhere. */
+#stage{background:#050404}
+.stag{font-family:inherit;font-weight:700;letter-spacing:.02em;line-height:1.05;color:#f3e6c8;text-shadow:0 4px 18px rgba(0,0,0,.85),0 0 44px rgba(201,163,91,.3)}
+.stag.ice{color:#f3e6c8}
+.stag span::before,.stag span::after{display:none}
+.body,.lead{text-shadow:0 2px 12px rgba(0,0,0,.85)}
+.kicker{color:#c9a35b;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+.cta img{display:none}
+.cta{border-radius:999px;background:linear-gradient(180deg,#f3dc9f 0%,#c9a35b 50%,#8c672b 100%);border:2px solid #f7e7bf;color:#1a1206;font-family:inherit;font-size:40px;letter-spacing:.14em;box-shadow:0 10px 34px rgba(201,163,91,.3)}
+.cta .ct{transform:translateY(-50%);padding-left:.14em;text-shadow:none}
+.cta.side{font-size:30px}
+.cta:focus-visible{outline:4px solid #f7e7bf}
+@keyframes pulseG{0%{filter:drop-shadow(0 0 0 rgba(201,163,91,0))}40%{filter:drop-shadow(0 0 24px rgba(241,217,153,.9))}100%{filter:drop-shadow(0 0 0 rgba(201,163,91,0))}}
+.panel{background:linear-gradient(160deg,rgba(60,48,30,.55),rgba(8,6,4,.8))}
+.pline polygon{stroke:rgba(201,163,91,.85)}
+.alert{background:linear-gradient(180deg,#f3dc9f,#8c672b);color:#1a1206;box-shadow:0 0 40px rgba(201,163,91,.45);text-shadow:none}
+.lens .ln{display:block;font-family:inherit;font-size:30px;letter-spacing:.08em;color:#f3e6c8;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.lens .ring{border-color:rgba(201,163,91,.5)}
+.lens.sel{filter:drop-shadow(0 0 26px rgba(241,217,153,.75))}
+.lens.sel .ring{border-color:#f1d999}
+.lens .num{color:#c9a35b}
+/* capture: portrait preview (the camera renders at 1.2, the visible window is the centre 0.8 crop = the print windows) */
+.pv{left:180px;top:400px;width:720px;height:900px;background:#000}
+.pv canvas{left:-180px;width:1080px;height:900px}
+.cd{text-shadow:0 0 40px rgba(241,217,153,.9);color:#f3e6c8;font-family:inherit}
+.slot{top:1340px;width:160px;height:200px;background:rgba(40,30,18,.6)}
+.slot .ic{left:24px;top:44px}
+.slot .n{top:74px}
+.slot svg.sl polygon{stroke:rgba(243,230,200,.85)}
+.slot.next svg.sl polygon{stroke:#f1d999;animation:blinkV 1s ease-in-out infinite}
+@keyframes blinkV{50%{stroke:rgba(241,217,153,.25)}}
+.dev{background:rgba(5,4,3,.55)}
+.dev .sc{background:linear-gradient(180deg,transparent,rgba(201,163,91,.18) 60%,rgba(243,220,159,.65) 96%,#fff 100%);box-shadow:0 2px 26px 6px rgba(201,163,91,.55)}
+@keyframes devsc{to{transform:translateY(930px)}}
+.dev .b i{background:linear-gradient(90deg,#c9a35b,#fff)}
+.strip{box-shadow:0 0 0 3px rgba(201,163,91,.9),0 18px 44px rgba(0,0,0,.6)}
+.strip.back{box-shadow:0 0 0 3px rgba(201,163,91,.45),0 18px 44px rgba(0,0,0,.65)}
+.qrcard{border-radius:24px;clip-path:none;box-shadow:0 0 0 3px #c9a35b}
+.ghost{border-color:rgba(201,163,91,.8);background:rgba(40,30,18,.6)}
+.ghost path{stroke:#f1d999}
+.admin{background:rgba(8,6,4,.72);padding:0;align-items:center;justify-content:center}
+.admin.open{display:flex}
+.admin .card{width:880px;max-height:1760px;overflow:auto;margin:80px 0;background:#16110c;border:2px solid #c9a35b;border-radius:28px;padding:44px 48px 36px;box-shadow:0 28px 80px rgba(0,0,0,.6)}
+.admin h2{font-size:40px}
+.admin .s{margin:0 0 22px}
+.admin .help{margin:6px 0 18px}
+.admin select,.admin input{background:#2a2014}
+.admin button{background:#3a2c18}
+.admin button.pri{background:#8c672b;border-color:#c9a35b}
+
+@media (prefers-reduced-motion: reduce){
+  .screen.active,.screen.leaving,.bg{transition:none}
+  .screen.active .rise,.glitching .jit,.cta.pulse,.strip.reveal,.dev.on .sc{animation:none}
+  .glitching .gt::before,.glitching .gt::after{animation:none;opacity:0}
+  .lens{transition:none}
+}
+</style>
+</head>
+<body>
+<div id="vp">
+<canvas class="amb on" id="ambA" aria-hidden="true"></canvas><canvas class="amb" id="ambB" aria-hidden="true"></canvas><div class="vscan" aria-hidden="true"></div>
+<div id="stage" aria-live="polite">
+  <canvas class="bg on" id="bgA" width="2160" height="3840" aria-hidden="true"></canvas>
+  <canvas class="bg" id="bgB" width="2160" height="3840" aria-hidden="true"></canvas>
+  
+  <!-- 1. START -->
+  <section class="screen" data-screen="start" data-bg="A" aria-label="Start">
+    <img class="abs rise" src="assets/logo-chronos.webp" alt="CHRONOS 2026 – 30 Years Rinaldy Yunardi" style="left:140px;top:420px;width:800px;height:220px;object-fit:contain">
+    <h1 class="stag rise d1" style="left:0;width:1080px;top:740px;font-size:88px;text-align:center" aria-label="Curiosity beyond time"><span>CURIOSITY</span><span>BEYOND TIME</span></h1>
+    <p class="abs body rise d1" style="top:990px">We ask you not to share on social media channel any posts or hashtags related to our brands, products, event, and other promotion or campaign.</p>
+    <button class="cta rise d2" data-go="consent" style="top:1580px"><span class="ct">READY</span></button>
+  </section>
+
+  <!-- 2. CONSENT -->
+  <section class="screen" data-screen="consent" data-bg="B" aria-label="Before you continue">
+    <div class="abs alert rise" aria-hidden="true">!</div>
+    <h1 class="stag rise" style="left:0;width:1080px;top:370px;font-size:84px;text-align:center" aria-label="Before you continue"><span>BEFORE YOU</span><span>CONTINUE...</span></h1>
+    <div class="panel rise d1" style="left:96px;top:640px;width:888px;height:820px"></div>
+    <svg class="pline rise d1" style="left:96px;top:640px;width:888px;height:820px" viewBox="0 0 888 820" aria-hidden="true"><polygon points="24,1.3 886.7,1.3 886.7,796 864,818.7 1.3,818.7 1.3,24"/></svg>
+    <p class="abs ctext b rise d2" style="top:700px">By tapping OK, you agree that your photo may be captured and used as part of the CHRONOS experience, and may be displayed on event screens and selected promotional materials for IQOS, BONDS, and ZYN during the event.</p>
+    <div class="abs hr rise d2" style="top:1050px"></div>
+    <p class="abs ctext rise d3" style="top:1090px">Dengan mengetuk OK, Anda setuju bahwa foto Anda dapat diambil dan digunakan sebagai bagian dari pengalaman CHRONOS, serta dapat ditampilkan di layar acara dan materi promosi tertentu untuk IQOS, BONDS, dan ZYN selama acara ini.</p>
+    <button class="cta" data-go="lens" style="top:1580px"><span class="ct">OK, LET’S GO!</span></button>
+  </section>
+
+  <!-- 3. CHOOSE YOUR FRAME -->
+  <section class="screen" data-screen="lens" data-bg="B" aria-label="Choose your frame">
+    <h1 class="stag rise" style="left:0;width:1080px;top:250px;font-size:88px;text-align:center" aria-label="Choose your frame"><span>CHOOSE</span><span>YOUR FRAME</span></h1>
+    <div role="radiogroup" aria-label="Frame effect" id="lensGroup"></div>
+    <button class="cta" id="lensNext" data-go="brief" disabled style="top:1580px"><span class="ct">NEXT</span></button>
+    <!-- small test button: feed a still photo into the frame previews (same file input as the capture screen) -->
+    <button class="abs ghost" id="upBtnLens" type="button" style="left:450px;top:1780px;width:180px;height:56px;font-size:20px;gap:10px;border-width:2px"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span>UPLOAD</span></button>
+  </section>
+
+  <!-- 4. BRIEF -->
+  <section class="screen" data-screen="brief" data-bg="A" aria-label="2 shots. 2 poses.">
+    <h1 class="stag rise d1" style="left:0;width:1080px;top:540px;font-size:96px;text-align:center" aria-label="2 Shots. 2 Poses."><span>2 SHOTS.</span><span>2 POSES.</span></h1>
+    <p class="abs body rise d2" style="top:960px;left:40px;width:1000px;font-size:48px;line-height:60px;white-space:nowrap">Strike a pose worthy of the frame.<br>A timeless keepsake, crafted for you.</p>
+    <button class="cta" data-go="capture" style="top:1580px"><span class="ct">START CAPTURE</span></button>
+  </section>
+
+  <!-- 5. CAPTURE x2 -->
+  <section class="screen" data-screen="capture" data-bg="B" aria-label="Capture">
+    <h1 class="stag rise" style="left:0;width:1080px;top:150px;font-size:84px;text-align:center" aria-label="Strike your pose"><span>STRIKE</span><span>YOUR POSE</span></h1>
+    <div class="pv" id="pv">
+      <canvas id="pvc" aria-label="Camera preview with frame effect"></canvas>
+      <div class="hud"><div class="r" id="pvShot">SHOT 1 / 2</div>
+        <div class="brk tl"></div><div class="brk tr"></div><div class="brk bl"></div><div class="brk br"></div>
+        <div class="demo" id="pvDemo" hidden>CAMERA NOT DETECTED</div></div>
+      <div class="cd" id="cd" aria-live="assertive"></div>
+      <div class="flash" id="flash"></div>
+      <div class="dev" id="dev"><div class="sc"></div><div class="t" id="devT">DEVELOPING</div><div class="p" id="devP">00%</div><div class="b"><i id="devB"></i></div></div>
+    </div>
+    <svg class="pline" style="left:180px;top:400px;width:720px;height:900px" viewBox="0 0 720 900" aria-hidden="true"><polygon points="18,1.3 718.7,1.3 718.7,882 701,898.7 1.3,898.7 1.3,18"/></svg>
+    <div id="slots"></div>
+    <button class="abs ghost" id="upBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg><span>UPLOAD PHOTO</span></button>
+    <input type="file" id="upFile" accept="image/*" hidden>
+    <button class="cta" id="capBtn" style="top:1580px"><span class="ct">CAPTURE</span></button>
+  </section>
+
+  <!-- 6. RESULT (end) -->
+  <section class="screen" data-screen="result" data-bg="A" aria-label="Your timeless moment is ready">
+    <h1 class="stag ice rise" style="left:0;width:1080px;top:110px;font-size:76px;text-align:center;line-height:1.05" aria-label="Your timeless moment is ready"><span>YOUR TIMELESS</span><span>MOMENT IS</span><span>READY</span></h1>
+    <div class="strip back" id="strip2" aria-hidden="true"><canvas id="stripC2"></canvas></div>
+    <div class="strip" id="strip"><canvas id="stripC" role="img" aria-label="Your photo strip, printed as 2 pieces"></canvas></div>
+    <div class="abs qrcard rise d2"><div class="qr" id="qr" role="img" aria-label="QR code to download your photo"></div><p class="qrmsg" id="qrmsg" hidden></p></div>
+    <button type="button" class="abs rise d2" id="qrRetry" hidden>COBA UPLOAD LAGI</button>
+    <p class="abs qrcap rise d2">SCAN QR TO DOWNLOAD</p>
+    <button class="cta side rise d3" data-go="start"><span class="ct">FINISH</span></button>
+  </section>
+
+  <div class="hot" id="hot" aria-hidden="true"></div>
+  <div class="admin" id="admin" role="dialog" aria-modal="true" aria-labelledby="admTitle">
+   <div class="card">
+    <h2 id="admTitle" tabindex="-1">Pengaturan kiosk</h2>
+    <p class="s">Tersimpan di perangkat ini. Buka: ketuk pojok kiri atas, atau tombol <strong>1</strong>.</p>
+    <label for="camSel">Kamera</label>
+    <select id="camSel"></select>
+    <p class="help">Pilih webcam yang dipakai. Kalau kosong, izinkan akses kamera dulu lalu buka panel ini lagi.</p>
+    <label><input type="checkbox" id="removeBg">Ganti background belakang pengunjung dengan tirai hitam – default nyala</label>
+    <p class="help">Ruangan di belakang pengunjung diganti tirai hitam (assets/curtain.jpg). Butuh internet saat aplikasi dibuka.</p>
+    <label><input type="checkbox" id="mirror">Mirror preview kamera (seperti cermin)</label>
+    <p class="help">Foto hasil ikut di-mirror sama seperti yang dilihat pengunjung.</p>
+    <label for="upUrl">Upload endpoint (API IQOS)</label>
+    <input id="upUrl" type="url" inputmode="url" placeholder="https://photo-ai-iims.zirolu.id/v1/jdmfest">
+    <p class="help">POST multipart: name, phone, file (strip foto). Response JSON wajib punya field "file" (URL publik) → jadi isi QR.</p>
+    <label for="upAuth">Upload Authorization</label>
+    <input id="upAuth" type="text" autocomplete="off" spellcheck="false" placeholder="client_id:secret">
+    <p class="help">Header Authorization ke API upload (format client_id:secret).</p>
+    <label for="qrBase">Link QR cadangan</label>
+    <input id="qrBase" type="url" inputmode="url" placeholder="https://...">
+    <p class="help">Dipakai kalau upload gagal / offline. ID sesi ditambahkan di akhir (#ID).</p>
+    <label for="idle">Kembali ke awal setelah tidak disentuh (detik)</label>
+    <input id="idle" type="number" min="0" max="600" step="5">
+    <p class="help">Isi 0 untuk mematikan reset otomatis.</p>
+    <label for="rot">Orientasi layar</label>
+    <select id="rot"><option value="0">Normal (layar sudah portrait)</option><option value="90">Putar 90° searah jarum jam</option><option value="270">Putar 90° berlawanan jarum jam</option></select>
+    <p class="help">Pakai ini kalau TV dipasang berdiri tapi tampilannya masih landscape.</p>
+    <label><input type="checkbox" id="autoPrint">Cetak otomatis saat foto selesai</label>
+    <p class="help">Membuka dialog print untuk lembar 4×6 inci, margin 0. Matikan kalau printer tidak dipakai.</p>
+    <label for="copies">Jumlah cetak</label>
+    <input id="copies" type="number" min="1" max="4" step="1">
+    <p class="help">Berapa lembar 4×6 yang keluar tiap tamu.</p>
+    <div class="row">
+      <button class="pri" id="admSave">Simpan</button>
+      <button id="admDl">Download print 4x6 terakhir</button>
+      <button id="admDl2">Download strip (QR) terakhir</button>
+      <button id="admFs">Layar penuh</button>
+      <button id="admClose">Tutup</button>
+    </div>
+    <p class="ok" id="admMsg" role="status"></p>
+   </div>
+  </div>
+</div>
+</div>
+
+<script src="lib/qrcode.js"></script>
+<script>
+(function(){
+"use strict";
+/* ================= config ================= */
+var KEY="nrg_chronos_v1";
+var DEFAULT_UPLOAD="https://photo-ai-iims.zirolu.id/v1/jdmfest";
+var DEFAULT_AUTH="de2e0cc3-65da-48a4-8473-484f29386d61:xZC8Zo4DAWR5Yh6Lrq4QE3aaRYJl9lss";
+function loadCfg(){var c={};try{c=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){c={}}
+  return{cam:typeof c.cam==="string"?c.cam:"",mirror:c.mirror!==false,
+    uploadUrl:typeof c.uploadUrl==="string"?c.uploadUrl:DEFAULT_UPLOAD,
+    uploadAuth:typeof c.uploadAuth==="string"?c.uploadAuth:DEFAULT_AUTH,
+    qrBase:typeof c.qrBase==="string"?c.qrBase:"",removeBg:c.removeBg!==false,idle:typeof c.idle==="number"?c.idle:60,rotate:(c.rotate===90||c.rotate===270)?c.rotate:0,
+    autoPrint:c.autoPrint!==false,copies:(typeof c.copies==="number"&&c.copies>=1&&c.copies<=4)?Math.round(c.copies):1}}
+function saveCfg(){try{localStorage.setItem(KEY,JSON.stringify(cfg));return true}catch(e){return false}}
+var cfg=loadCfg();
+if(!cfg.uploadUrl||cfg.uploadUrl==="https://photo-ai-iims.zirolu.id/v1/iqos"||!/^https:\/\//i.test(cfg.uploadUrl))cfg.uploadUrl=DEFAULT_UPLOAD;
+if(!cfg.uploadAuth)cfg.uploadAuth=DEFAULT_AUTH;
+
+var $=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var stage=$("#stage"),vp=$("#vp");
+var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rnd(s,a,b){var x=Math.sin(s*127.1+a*311.7+b*74.7+a*b*.0123)*43758.5453;return x-Math.floor(x)}
+
+/* ================= frames (lenses) ================= */
+/* each "lens" = one client frame (assets/frame-*.webp = the whole 4x6 print sheet, 2 strips x 2 photo windows)
+   Photos (plain camera image) sit UNDER the frame, in its transparent windows (prepFrame). */
+var LENSES=[
+  {key:"copper",name:"ART NOUVEAU",desc:"Bronze",src:"assets/frame-copper.webp",ink:"#3a2412",hi:"rgba(255,220,180,.55)"},
+  {key:"silver",name:"ART DECO",desc:"Silver",src:"assets/frame-silver.webp",ink:"#2a2a2a",hi:"rgba(255,255,255,.7)"},
+  {key:"gold",name:"VICTORIAN",desc:"Gold",src:"assets/frame-gold.webp",ink:"#3d3010",hi:"rgba(255,240,190,.6)"}
+];
+var NSHOT=2;
+
+/* ================= scale to screen (4K aware) ================= */
+var scale=1,RES=1;
+function rotation(){var m=/[?&]rotate=(90|270|0)\b/.exec(location.search);return m?+m[1]:(cfg.rotate||0)}
+function fit(){var r=rotation();vp.classList.toggle("rot90",r===90);vp.classList.toggle("rot270",r===270);
+  var w=vp.clientWidth,h=vp.clientHeight;scale=Math.min(w/1080,h/1920);
+  var res=(scale*(window.devicePixelRatio||1))>1.25?2:1;if(res!==RES){RES=res;sizeCanvases()}
+  stage.style.transform="translate("+(-540*scale)+"px,"+(-960*scale)+"px) scale("+scale+")";drawAmbients()}
+function drawAmb(id,img){
+  var cv=document.getElementById(id);if(!cv||!img||!bgReady(img))return;
+  var W=vp.clientWidth,H=vp.clientHeight,sw=1080*scale,sh=1920*scale,L=W/2-sw/2,T=H/2-sh/2;
+  if(L<1&&T<1){cv.width=1;cv.height=1;return}
+  var dpr=window.devicePixelRatio||1;cv.width=Math.ceil(W*dpr);cv.height=Math.ceil(H*dpr);var g=cv.getContext("2d");g.scale(dpr,dpr);
+  var nc=Math.ceil(L/sw),nr=Math.ceil(T/sh);
+  for(var c=-nc;c<=nc;c++)for(var r=-nr;r<=nr;r++){var fx=Math.abs(c)%2===1,fy=Math.abs(r)%2===1;
+    g.save();g.translate(L+c*sw+(fx?sw:0),T+r*sh+(fy?sh:0));g.scale(fx?-1:1,fy?-1:1);g.drawImage(img,0,0,sw,sh);g.restore()}
+  var gr;if(L>=1){gr=g.createLinearGradient(0,0,L,0);gr.addColorStop(0,"rgba(2,8,30,.5)");gr.addColorStop(1,"rgba(2,8,30,0)");g.fillStyle=gr;g.fillRect(0,0,L,H);
+    gr=g.createLinearGradient(W,0,W-L,0);gr.addColorStop(0,"rgba(2,8,30,.5)");gr.addColorStop(1,"rgba(2,8,30,0)");g.fillStyle=gr;g.fillRect(W-L,0,L,H)}
+  if(T>=1){gr=g.createLinearGradient(0,0,0,T);gr.addColorStop(0,"rgba(2,8,30,.5)");gr.addColorStop(1,"rgba(2,8,30,0)");g.fillStyle=gr;g.fillRect(0,0,W,T);
+    gr=g.createLinearGradient(0,H,0,H-T);gr.addColorStop(0,"rgba(2,8,30,.5)");gr.addColorStop(1,"rgba(2,8,30,0)");g.fillStyle=gr;g.fillRect(0,H-T,W,T)}
+}
+function drawAmbients(){drawAmb("ambA",$("#bgA"));drawAmb("ambB",$("#bgB"))}
+function setAmbient(w){["A","B"].forEach(function(k){$("#amb"+k).classList.toggle("on",k===w)})}
+var BG_READY=false;function bgReady(el){return el.tagName==="CANVAS"?BG_READY:(el.complete&&el.naturalWidth>0)}
+
+/* ================= camera (with demo fallback) ================= */
+var Cam=(function(){
+  var v=document.createElement("video");v.muted=true;v.playsInline=true;v.autoplay=true;v.setAttribute("muted","");v.setAttribute("playsinline","");
+  var stream=null,st="idle",demo=document.createElement("canvas");demo.width=960;demo.height=800;var dg=demo.getContext("2d");
+  function start(){
+    if(st==="on"||st==="starting")return;
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){st="fail";return}
+    st="starting";var c={width:{ideal:1920},height:{ideal:1080}};if(cfg.cam)c.deviceId={exact:cfg.cam};else c.facingMode="user";
+    navigator.mediaDevices.getUserMedia({video:c,audio:false}).then(function(s){stream=s;v.srcObject=s;var p=v.play();if(p&&p.catch)p.catch(function(){});st="on"})
+      .catch(function(){if(cfg.cam){cfg.cam="";st="idle";start()}else st="fail"});
+  }
+  function stop(){if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;v.srcObject=null;st="idle"}
+  function ready(){return st==="on"&&v.readyState>=2&&v.videoWidth>0}
+  function drawDemo(t){
+    var g=dg,W=960,H=800,s=t/1000,i;
+    var gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#1b1150");gr.addColorStop(1,"#050f38");g.fillStyle=gr;g.fillRect(0,0,W,H);
+    for(i=0;i<5;i++){g.save();g.globalAlpha=.07+.04*Math.sin(s*.8+i);g.fillStyle="#9fd8ff";g.beginPath();var bx=W*(.1+i*.2);
+      g.moveTo(bx,0);g.lineTo(bx+Math.sin(s*.4+i)*240-120,H);g.lineTo(bx+Math.sin(s*.4+i)*240+40,H);g.closePath();g.fill();g.restore()}
+    for(i=0;i<28;i++){var x=rnd(9,i,1)*W,y=rnd(9,i,2)*H*.75,r=18+rnd(9,i,3)*56,a=.12+.22*(.5+.5*Math.sin(s*1.3+i));
+      var rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,"hsla("+(190+rnd(9,i,4)*140|0)+",95%,68%,"+a+")");rg.addColorStop(1,"hsla(220,95%,60%,0)");g.fillStyle=rg;g.fillRect(x-r,y-r,2*r,2*r)}
+    var sw=Math.sin(s*.7)*18,bob=Math.sin(s*1.1)*8,cx=W/2+sw;
+    var bg2=g.createLinearGradient(0,520,0,H);bg2.addColorStop(0,"#2a2f66");bg2.addColorStop(1,"#0c1030");g.fillStyle=bg2;
+    g.beginPath();g.ellipse(cx,H+70,330,280,0,0,Math.PI*2);g.fill();
+    g.fillStyle="#8a5c45";g.fillRect(cx-46,430+bob,92,120);
+    var sk=g.createRadialGradient(cx-30,300+bob,20,cx,330+bob,170);sk.addColorStop(0,"#d9a888");sk.addColorStop(1,"#7a4f3b");g.fillStyle=sk;
+    g.beginPath();g.ellipse(cx,330+bob,118,148,0,0,Math.PI*2);g.fill();
+    g.fillStyle="#1a1110";g.beginPath();g.ellipse(cx,255+bob,132,96,0,Math.PI,Math.PI*2);g.fill();
+    g.beginPath();g.ellipse(cx-112,350+bob,34,150,.08,0,Math.PI*2);g.fill();g.beginPath();g.ellipse(cx+112,350+bob,34,150,-.08,0,Math.PI*2);g.fill();
+    g.strokeStyle="rgba(120,220,255,.45)";g.lineWidth=5;g.beginPath();g.ellipse(cx,330+bob,120,150,0,-1.2,.6);g.stroke();
+  }
+  var photo=null;
+  function frame(t){
+    if(photo)return{src:photo,w:photo.naturalWidth,h:photo.naturalHeight,live:true,photo:true,mirror:false};
+    if(ready())return{src:v,w:v.videoWidth,h:v.videoHeight,live:true,mirror:cfg.mirror};drawDemo(t);return{src:demo,w:960,h:800,live:false,mirror:false}}
+  return{start:start,stop:stop,restart:function(){stop();start()},frame:frame,ready:ready,state:function(){return st},
+    setPhoto:function(img){photo=img},hasPhoto:function(){return!!photo}};
+})();
+
+/* ================= frame effects ================= */
+/* auto-framing: region of the cover-cropped frame (normalized, display orientation) the effects use */
+var AZ={x:0,y:0,w:1,h:1},AZT={x:0,y:0,w:1,h:1};
+function drawSrc(g,f,x,y,w,h,raw){var sr=f.w/f.h,dr=w/h,sw,sh,sx,sy;
+  if(sr>dr){sh=f.h;sw=sh*dr;sx=(f.w-sw)/2;sy=0}else{sw=f.w;sh=sw/dr;sx=0;sy=(f.h-sh)/2}
+  if(!raw&&AZ.w<.999){var zx=f.mirror?1-AZ.x-AZ.w:AZ.x;sx+=zx*sw;sy+=AZ.y*sh;sw*=AZ.w;sh*=AZ.h}
+  if(f.mirror){g.save();g.translate(x+w,y);g.scale(-1,1);g.drawImage(f.src,sx,sy,sw,sh,0,0,w,h);g.restore()}
+  else g.drawImage(f.src,sx,sy,sw,sh,x,y,w,h)}
+/* ---------- shared helpers ---------- */
+function brackets(g,x,y,w,h,l,lw,col){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();
+  g.moveTo(x,y+l);g.lineTo(x,y);g.lineTo(x+l,y);g.moveTo(x+w-l,y);g.lineTo(x+w,y);g.lineTo(x+w,y+l);
+  g.moveTo(x+w,y+h-l);g.lineTo(x+w,y+h);g.lineTo(x+w-l,y+h);g.moveTo(x+l,y+h);g.lineTo(x,y+h);g.lineTo(x,y+h-l);g.stroke()}
+var BUFS={};
+function getBuf(w,h,tag){var k=w+"x"+h+(tag||""),b=BUFS[k];if(!b){var c=document.createElement("canvas");c.width=w;c.height=h;b=BUFS[k]=c.getContext("2d",tag==="map"?{willReadFrequently:true}:undefined)}return b}
+/* ================= Vision: real person segmentation + face detection (MediaPipe Tasks, Google) =================
+   Loaded from the CDN at start-up. Everything runs on a 320x267 copy of the frame, cropped exactly like the
+   effects crop it (ratio 1.2), so masks and face boxes line up with every render.
+   If the CDN / model cannot load (offline), the effects fall back to the skin-tone face finder + ellipses. */
+var Vision=(function(){
+  var V="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",MW=320,MH=267;
+  var seg=null,fd=null,st="idle",ts=0,lastT=0,faces=null,bg=null,faceSeen=false,bgOk=true;
+  var vc=document.createElement("canvas");vc.width=MW;vc.height=MH;var vg=vc.getContext("2d",{willReadFrequently:true});
+  var mc=document.createElement("canvas");mc.width=MW;mc.height=MH;var mg=mc.getContext("2d");var mid=mg.createImageData(MW,MH);
+  function load(){if(st!=="idle")return;st="loading";
+    import(V+"/vision_bundle.mjs").then(function(m){return m.FilesetResolver.forVisionTasks(V+"/wasm").then(function(fs){
+      function mk(cls,model,extra){var o={baseOptions:{modelAssetPath:model,delegate:"GPU"},runningMode:"VIDEO"};for(var k in extra)o[k]=extra[k];
+        return cls.createFromOptions(fs,o).catch(function(){o.baseOptions.delegate="CPU";return cls.createFromOptions(fs,o)})}
+      return Promise.all([
+        mk(m.ImageSegmenter,"https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite",{outputCategoryMask:false,outputConfidenceMasks:true}),
+        mk(m.FaceDetector,"https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",{minDetectionConfidence:.5})])})})
+    .then(function(r){seg=r[0];fd=r[1];st="ready"}).catch(function(e){st="fail";try{console.warn("Vision (MediaPipe) unavailable, using fallback",e)}catch(_){}})}
+  function update(f,force){
+    if(st!=="ready")return;var now=performance.now();if(!force&&now-lastT<70)return;lastT=now;
+    vg.setTransform(1,0,0,1,0,0);drawSrc(vg,f,0,0,MW,MH,true);
+    ts=Math.max(ts+1,Math.floor(now));
+    try{var r=fd.detectForVideo(vc,ts);
+      faces=(r.detections||[]).map(function(d){var b=d.boundingBox,kp=(d.keypoints||[]).map(function(k){return[k.x,k.y]});
+        /* BlazeFace boxes stop at the brows; extend upward a little to include the forehead */
+        var y=b.originY-b.height*.18,hh=b.height*1.18;return[b.originX/MW,Math.max(0,y)/MH,b.width/MW,hh/MH,kp]})
+        .sort(function(a,b){return a[0]-b[0]});steer(force&&!faceSeen);if(faces.length)faceSeen=true}catch(e){}
+    ts++;
+    try{seg.segmentForVideo(vc,ts,function(res){var cm=res.confidenceMasks&&res.confidenceMasks[0];if(!cm)return;var a=cm.getAsFloat32Array();
+      /* the model reports person-confidence; sanity-check the polarity against the face / frame centre */
+      var cx=.5,cy=.45;if(faces&&faces.length){cx=faces[0][0]+faces[0][2]/2;cy=faces[0][1]+faces[0][3]/2}
+      var cv=a[Math.min(MH-1,(cy*MH)|0)*MW+Math.min(MW-1,(cx*MW)|0)],ed=(a[0]+a[MW-1]+a[(MH-1)*MW]+a[MH*MW-1])/4,inv=cv<ed;
+      /* live camera: blend with the previous mask (less edge flicker); stills / shots use the fresh mask only */
+      var keep=!force&&bg&&bg.length===a.length?.45:0;if(!bg||bg.length!==a.length)bg=new Float32Array(a.length);
+      /* mask alpha: smoothstep(.3,.7) gives a clean edge; cutout() then feathers it with a blur */
+      var d=mid.data;for(var i=0;i<a.length;i++){var v=(inv?a[i]:1-a[i])*(1-keep)+bg[i]*keep;bg[i]=v;var e=Math.max(0,Math.min(1,(v-.3)/.4));d[i*4]=d[i*4+1]=d[i*4+2]=255;d[i*4+3]=e*e*(3-2*e)*255}
+      mg.putImageData(mid,0,0);
+      /* sanity check: a detected face must be "person". If the segmenter calls it background (odd light,
+         artwork, heavy backlight) this mask is not trusted, so nothing gets cut away by mistake. */
+      bgOk=true;(faces||[]).forEach(function(F){var fx=Math.min(MW-1,((F[0]+F[2]/2)*MW)|0),fy=Math.min(MH-1,((F[1]+F[3]*.55)*MH)|0);if(bg[fy*MW+fx]>.5)bgOk=false})})}catch(e){}
+  }
+  /* zoom target: faces end up ~27% of the frame width (group fits ~64%), eyes around the upper third */
+  function steer(force){var T={x:0,y:0,w:1,h:1};
+    if(faces&&faces.length&&cfg.autoframe!==false){var x0=1,x1=0,y0=1,y1=0,fw=0;faces.forEach(function(F){x0=Math.min(x0,F[0]);x1=Math.max(x1,F[0]+F[2]);y0=Math.min(y0,F[1]);y1=Math.max(y1,F[1]+F[3]);fw=Math.max(fw,F[2])});
+      var z=Math.min(1,Math.max(1/2.2,(x1-x0)/.64,fw/.27));T.w=T.h=z;T.x=Math.min(1-z,Math.max(0,(x0+x1)/2-z/2));T.y=Math.min(1-z,Math.max(0,(y0+y1)/2-z*.36))}
+    var k=force?1:.14;["x","y","w","h"].forEach(function(p){AZ[p]+=(T[p]-AZ[p])*k})}
+  function z2(F){return[(F[0]-AZ.x)/AZ.w,(F[1]-AZ.y)/AZ.h,F[2]/AZ.w,F[3]/AZ.h,F[4]?F[4].map(function(p){return[(p[0]-AZ.x)/AZ.w,(p[1]-AZ.y)/AZ.h]}):null]}
+  return{load:load,update:update,ready:function(){return st==="ready"},steer:steer,
+    faces:function(){return st==="ready"&&faces&&faces.length?faces.map(z2):null},
+    mask:function(){return st==="ready"&&bg&&bgOk?{canvas:mc,data:bg,w:MW,h:MH,z:AZ}:null},
+    /* background confidence at a point of the (zoomed) frame, 0 = person, 1 = background */
+    bgAt:function(nx,ny){if(st!=="ready"||!bg||!bgOk)return null;var X=Math.min(MW-1,Math.max(0,((AZ.x+nx*AZ.w)*MW)|0)),Y=Math.min(MH-1,Math.max(0,((AZ.y+ny*AZ.h)*MH)|0));return bg[Y*MW+X]}};
+})();
+Vision.load();
+
+/* ================= remove background (admin toggle, default ON) =================
+   Builds a stand-in frame: a clean blue backdrop with the person cut out of the camera image
+   (MediaPipe person mask) pasted on top. The effects then run on that, so the final photo is
+   just the guest + the effect. Same geometry as the cover-cropped camera frame, so the
+   auto-framing zoom and the masks still line up. Falls back to the raw frame if Vision is not ready. */
+var CUT={c:document.createElement("canvas"),p:document.createElement("canvas"),bd:null,key:""};
+/* backdrop art behind the cut-out guest (assets/fx-bg.webp, same art as the filter background); gradient until it loads */
+var FXBD=new Image();FXBD.onload=function(){CUT.bd=null};FXBD.src="assets/curtain.jpg";
+function cutoutBackdrop(w,h){
+  if(CUT.bd&&CUT.bd.width===w&&CUT.bd.height===h)return CUT.bd;
+  var c=document.createElement("canvas");c.width=w;c.height=h;var g=c.getContext("2d");
+  var gr=g.createRadialGradient(w*.5,h*.55,0,w*.5,h*.55,Math.max(w,h)*.75);gr.addColorStop(0,"#2a2420");gr.addColorStop(.55,"#100d0b");gr.addColorStop(1,"#000");
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  if(FXBD.complete&&FXBD.naturalWidth){var iw=FXBD.naturalWidth,ih=FXBD.naturalHeight,sh=iw*h/w;if(sh<=ih)g.drawImage(FXBD,0,(ih-sh)*.42,iw,sh,0,0,w,h);else{var sw=ih*w/h;g.drawImage(FXBD,(iw-sw)/2,0,sw,ih,0,0,w,h)}}
+  /* soft warm spotlight on the curtain behind the guest */
+  var sp=g.createRadialGradient(w*.5,h*.42,0,w*.5,h*.42,h*.62);sp.addColorStop(0,"rgba(255,226,170,.2)");sp.addColorStop(1,"rgba(255,226,170,0)");
+  g.globalCompositeOperation="screen";g.fillStyle=sp;g.fillRect(0,0,w,h);g.globalCompositeOperation="source-over";
+  return CUT.bd=c}
+/* the 320x267 person mask scaled up to the photo and blurred: soft edge instead of stair steps
+   (FEATHER = blur radius per 1000 px of photo width; raise for softer, lower for tighter edges) */
+var FEATHER=4.5,FM=document.createElement("canvas");
+function featherMask(m,w,h){if(FM.width!==w||FM.height!==h){FM.width=w;FM.height=h}var g=FM.getContext("2d");g.clearRect(0,0,w,h);
+  g.save();g.imageSmoothingQuality="high";g.filter="blur("+(FEATHER*w/1000).toFixed(1)+"px)";g.drawImage(m,0,0,w,h);g.restore();return FM}
+function cutout(f,t){
+  if(cfg.removeBg===false)return f;var vm=Vision.mask();if(!vm)return f;
+  var cw,ch,ar=1.2;if(f.w/f.h>ar){ch=Math.min(f.h,1200);cw=Math.round(ch*ar)}else{cw=Math.min(f.w,1440);ch=Math.round(cw/ar)}
+  var key=(t||0)+":"+cw;if(CUT.key===key&&CUT.src===f.src)return CUT.out;
+  var c=CUT.c,p=CUT.p;if(c.width!==cw||c.height!==ch){c.width=p.width=cw;c.height=p.height=ch}
+  var g=c.getContext("2d"),pg=p.getContext("2d");
+  g.globalCompositeOperation="source-over";g.drawImage(cutoutBackdrop(cw,ch),0,0);
+  pg.globalCompositeOperation="source-over";pg.clearRect(0,0,cw,ch);drawSrc(pg,f,0,0,cw,ch,true);
+  pg.globalCompositeOperation="destination-out";pg.imageSmoothingQuality="high";pg.drawImage(featherMask(vm.canvas,cw,ch),0,0);pg.globalCompositeOperation="source-over";
+  g.drawImage(p,0,0);
+  CUT.key=key;CUT.src=f.src;CUT.out={src:c,w:cw,h:ch,live:f.live,photo:f.photo,mirror:false,cut:true};return CUT.out}
+
+/* ================= the look: plain camera photo (client: no remove-bg, no per-frame colour grade) ================= */
+function plainPhoto(g,f,w,h){drawSrc(g,f,0,0,w,h)}
+var FX={};LENSES.forEach(function(L){FX[L.key]=plainPhoto});
+
+/* ================= print sheet / strip (output) ================= */
+/* Sheet = the frame art, 1200x1800 design units (4x6 at 300 dpi, rendered at 2x = 2400x3600); one strip = its left half.
+   Shots render at the 1.2 ratio (SPW x SPH, Vision masks depend on it) and are cover-cropped (centre) into each window. */
+var SW=600,SH=1800,SPW=780,SPH=650;
+/* the client frames already have transparent photo windows: find them (connected areas with alpha < 128 bigger
+   than 2% of the sheet) and use their bounding boxes as photo slots. Needs http:// (getImageData is blocked on file://). */
+function prepFrame(L){var im=new Image();im.onload=function(){L.art=im;
+  var W=im.naturalWidth,H=im.naturalHeight,c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);
+  var d;try{d=g.getImageData(0,0,W,H).data}catch(e){try{console.warn("CHRONOS frame needs http://localhost",e)}catch(_){}L.slots=[];return}
+  var N=W*H,seen=new Uint8Array(N),stack=new Int32Array(N),slots=[];
+  function ok(p){return d[p*4+3]<128}
+  for(var y0=0;y0<H;y0+=6)for(var x0=0;x0<W;x0+=6){var p0=y0*W+x0;if(seen[p0]||!ok(p0))continue;
+    var sp=0,n=0,bx0=W,by0=H,bx1=0,by1=0;stack[sp++]=p0;seen[p0]=1;
+    while(sp){var p=stack[--sp],x=p%W,y=(p-x)/W;n++;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y;
+      if(x>0&&!seen[p-1]&&ok(p-1)){seen[p-1]=1;stack[sp++]=p-1}if(x<W-1&&!seen[p+1]&&ok(p+1)){seen[p+1]=1;stack[sp++]=p+1}
+      if(y>0&&!seen[p-W]&&ok(p-W)){seen[p-W]=1;stack[sp++]=p-W}if(y<H-1&&!seen[p+W]&&ok(p+W)){seen[p+W]=1;stack[sp++]=p+W}}
+    if(n>=N*.02)slots.push([bx0/W,by0/H,(bx1-bx0+1)/W,(by1-by0+1)/H])}
+  /* slot -> photo: upper window of a strip = shot 1, lower = shot 2 */
+  L.slots=slots.map(function(r){return r.concat(r[1]+r[3]/2<.5?0:1)});
+  };im.src=L.src}
+LENSES.forEach(prepFrame);
+/* Room for the tagline: each strip of the frame art (and its photo windows) is scaled by FS = (SH-DROP)/SH (~98%,
+   proportional), centred on its own strip and sitting on the bottom edge, so nothing is cut and the sheet stays
+   1200x1800 (4x6). Behind it: the full art (its plain outer edges show in the thin side gaps) and, in the top band,
+   the clean top rows of the art (0-28, plain metal) stretched. */
+var DROP=40,FS=(SH-DROP)/SH,TAGLINE="CURIOSITY BEYOND TIME",TAG_PX=34,TAG_MAXW=500;
+function drawSheet(g,k,photos,li){var L=LENSES[li]||LENSES[0],FW=SW*2,off=SW*(1-FS)/2,A=L.art;
+  g.save();g.transform(k,0,0,k,0,0);g.fillStyle="#0b0908";g.fillRect(0,0,FW,SH);g.imageSmoothingQuality="high";
+  if(A){var iw=A.naturalWidth,ih=A.naturalHeight,sx=iw/FW,sy=ih/SH;
+    /* backing: full art below the band (its plain outer edges fill the thin side gaps) + stretched clean top rows in the band */
+    g.save();g.beginPath();g.rect(0,DROP,FW,SH-DROP);g.clip();g.drawImage(A,0,0,FW,SH);g.restore();
+    g.drawImage(A,0,0,iw,28*sy,0,0,FW,DROP+2)}
+  (L.slots||[]).forEach(function(s){var p=photos[s[4]],x=s[0]*FW,h0=x>=SW?SW:0,
+      r=[h0+off+(x-h0)*FS,DROP+s[1]*SH*FS,s[2]*FW*FS,s[3]*SH*FS];
+    if(p)coverDraw(g,p,r,.35);else{g.fillStyle="#000";g.fillRect(r[0],r[1],r[2],r[3])}});
+  if(A)[0,SW].forEach(function(h0){g.drawImage(A,h0*sx,0,SW*sx,ih,h0+off,DROP,SW*FS,SH*FS)});
+  /* tagline (IQOS bold), centred in the band above the top ornament, "engraved": light edge + dark ink */
+  g.textAlign="center";g.textBaseline="alphabetic";g.letterSpacing="3px";
+  var fs=TAG_PX;g.font="700 "+fs+"px IQOS";while(fs>16&&g.measureText(TAGLINE).width>TAG_MAXW){fs--;g.font="700 "+fs+"px IQOS"}
+  var y=Math.round(DROP/2+19+fs*.35);
+  [SW/2,SW*1.5].forEach(function(cx){g.fillStyle=L.hi;g.fillText(TAGLINE,cx+2.5,y+1.2);g.fillStyle=L.ink;g.fillText(TAGLINE,cx+1.5,y)});
+  g.restore()}
+/* one strip = left half of the sheet */
+function drawStrip(g,k,photos,li){g.save();g.beginPath();g.rect(0,0,SW*k,SH*k);g.clip();drawSheet(g,k,photos,li);g.restore()}
+
+/* ================= screens / navigation ================= */
+var current=null,S={lens:null,shots:[null,null],idx:0,busy:false,id:null,blob:null,strip:null};
+var bgA=$("#bgA"),bgB=$("#bgB"),fxBg=bgA;
+function go(name){
+  var next=$('[data-screen="'+name+'"]');if(!next||current===next)return;
+  glitch(reduce?0:340);
+  if(current){var prev=current;prev.classList.remove("active");prev.classList.add("leaving");setTimeout(function(){prev.classList.remove("leaving")},200)}
+  next.classList.add("active");current=next;
+  var b=next.getAttribute("data-bg");bgA.classList.toggle("on",b==="A");bgB.classList.toggle("on",b==="B");setAmbient(b);fxBg=b==="A"?bgA:bgB;
+  if(name==="start"){reset();startAttract()}
+  if(name==="lens"){Cam.start()}
+  if(name==="capture"){Cam.start();resetShots()}
+  if(name==="result"){showResult()}
+  var f=next.querySelector(".lens.sel")||next.querySelector(".cta:not([disabled])");
+  if(f&&usingKeys)setTimeout(function(){try{f.focus({preventScroll:true})}catch(e){}},60);
+  bump();
+}
+function reset(){S.run=(S.run||0)+1;Cam.setPhoto(null);S.lens=null;S.shots=[null,null];S.idx=0;S.busy=false;S.id=null;
+  $$(".lens").forEach(function(l){l.classList.remove("sel","dim");l.setAttribute("aria-checked","false")});$("#lensNext").disabled=true}
+
+/* lens cards */
+var LC=[];
+(function(){var h="";LENSES.forEach(function(L,i){
+  h+='<button class="lens rise d'+(i+1)+'" role="radio" aria-checked="false" data-l="'+i+'" style="left:'+(80+i*320)+'px" aria-label="'+L.name+' – '+L.desc+'">'+
+     '<span class="num">0'+(i+1)+'</span><canvas></canvas><span class="ring" aria-hidden="true"></span>'+
+     '<span class="ln">'+L.name+'</span><span class="ld">'+L.desc+'</span></button>'});
+  $("#lensGroup").innerHTML=h;
+  $$(".lens canvas").forEach(function(c,i){LC.push({c:c,g:c.getContext("2d")})});
+})();
+function chooseLens(i){S.lens=i;
+  $$(".lens").forEach(function(l){var on=+l.getAttribute("data-l")===i;l.classList.toggle("sel",on);l.classList.toggle("dim",!on);l.setAttribute("aria-checked",on?"true":"false")});
+  var nb=$("#lensNext"),was=nb.disabled;nb.disabled=false;if(was&&!reduce){nb.classList.remove("pulse");void nb.offsetWidth;nb.classList.add("pulse")}
+  glitch(reduce?0:160)}
+/* frame cards: the frame with empty (black) windows, no sample photo (client request) */
+function renderLens(){var k=280/SW*RES;LC.forEach(function(o,i){drawStrip(o.g,k,[null,null],i)})}
+
+/* capture */
+var pvc=$("#pvc"),pvg=pvc.getContext("2d");
+(function(){var h="";for(var i=0;i<NSHOT;i++)h+='<div class="slot" data-s="'+i+'" style="left:'+(340+i*240)+'px"><canvas></canvas>'+
+  '<svg class="sl" viewBox="0 0 160 200" aria-hidden="true"><polygon points="12,1.5 158.5,1.5 158.5,188 147,198.5 1.5,198.5 1.5,12"/></svg>'+
+  '<svg class="ic" viewBox="0 0 112 112" aria-hidden="true"><path d="M8 34V8h26M78 8h26v26M104 78v26H78M34 104H8V78"/></svg><span class="n">'+(i+1)+'</span></div>';
+  $("#slots").innerHTML=h})();
+function sizeCanvases(){pvc.width=1080*RES;pvc.height=900*RES;
+  LC.forEach(function(o){o.c.width=280*RES;o.c.height=840*RES});
+  $$(".slot canvas").forEach(function(c){c.width=160*RES;c.height=200*RES})}
+function resetShots(){S.shots=[null,null];S.idx=0;S.busy=false;S.freeze=false;S.run=(S.run||0)+1;
+  $$(".slot").forEach(function(s,i){s.classList.remove("done");s.classList.toggle("next",i===0)});
+  $("#capBtn").disabled=false;$("#pvShot").textContent="SHOT 1 / "+NSHOT;
+  $("#dev").classList.remove("on")}
+function renderPreview(t){var f=cutout(Cam.frame(t),t);FX[LENSES[S.lens||0].key](pvg,f,pvc.width,pvc.height,t,S.idx+1);
+  $("#pvDemo").hidden=f.live||Cam.state()==="starting"}
+/* temporary: upload a photo instead of using the camera */
+var upFile=$("#upFile");
+upFile.addEventListener("change",function(){var file=upFile.files&&upFile.files[0];upFile.value="";if(!file)return;
+  var u=URL.createObjectURL(file),img=new Image();
+  img.onload=function(){Cam.setPhoto(img);glitch(reduce?0:200);bump()};
+  img.onerror=function(){URL.revokeObjectURL(u)};img.src=u});
+/* one tap on CAPTURE runs all shots: countdown → shot 1 → (1 s freeze) → countdown → shot 2 → ... → shot 3.
+   S.run changes on resetShots(), so timers from an abandoned session stop themselves. */
+function capture(){
+  if(S.busy||S.idx>=NSHOT)return;S.busy=true;$("#capBtn").disabled=true;
+  var n=3,cd=$("#cd"),run=S.run;
+  (function tickCd(){if(run!==S.run)return;cd.textContent=n;cd.classList.remove("go");void cd.offsetWidth;cd.classList.add("go");glitch(reduce?0:120);bump();
+    if(--n>0)setTimeout(tickCd,900);else setTimeout(function(){if(run===S.run)shoot()},900)})();
+}
+function shoot(){
+  var i=S.idx,run=S.run,t=performance.now(),f=Cam.frame(t),c=document.createElement("canvas");c.width=SPW*2;c.height=SPH*2;Vision.update(f,true);f=cutout(f,-t);
+  FX[LENSES[S.lens||0].key](c.getContext("2d"),f,c.width,c.height,t,i+1);S.shots[i]=c;
+  S.freeze=true;pvg.drawImage(c,0,0,pvc.width,pvc.height);
+  var fl=$("#flash");fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");glitch(reduce?0:200);
+  var slot=$$(".slot")[i],sc=slot.querySelector("canvas");coverDraw(sc.getContext("2d"),c,[0,0,sc.width,sc.height],.35);
+  slot.classList.add("done");slot.classList.remove("next");
+  S.idx++;
+  setTimeout(function(){if(run!==S.run)return;
+    if(S.idx<NSHOT){S.freeze=false;S.busy=false;$("#pvShot").textContent="SHOT "+(S.idx+1)+" / "+NSHOT;$$(".slot")[S.idx].classList.add("next");capture()}
+    else develop()},1000);
+}
+function develop(){
+  var dev=$("#dev"),p=$("#devP"),b=$("#devB"),t0=performance.now(),D=reduce?600:1900;dev.classList.add("on");$("#pvShot").textContent=NSHOT+" / "+NSHOT;
+  (function step(){var k=Math.min(1,(performance.now()-t0)/D);p.textContent=String(Math.round(k*100)).padStart(2,"0")+"%";b.style.transform="scaleX("+k.toFixed(3)+")";
+    if(k<1)requestAnimationFrame(step);else{glitch(reduce?0:420);setTimeout(function(){go("result")},reduce?0:260)}})();
+}
+
+/* result */
+function showResult(){
+  S.id=Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,6).toUpperCase();
+  var c=$("#stripC");c.width=SW*2;c.height=SH*2;drawStrip(c.getContext("2d"),2,S.shots,S.lens||0);S.strip=c;
+  var c2=$("#stripC2");c2.width=c.width;c2.height=c.height;c2.getContext("2d").drawImage(c,0,0);
+  ["#strip2","#strip"].forEach(function(sel){var st=$(sel);st.classList.remove("reveal");void st.offsetWidth;st.classList.add("reveal")});
+  $("#qr").innerHTML="";qrMsg("");$("#qrRetry").hidden=true;S.blob=null;S.dlBlob=null;S.sheetN=(S.sheetN||0)+1;
+  buildSheet().toBlob(function(blob){S.blob=blob;if(blob&&cfg.autoPrint!==false)printSheet(blob)},"image/jpeg",.92);  /* print file (4x6) → auto print */
+  buildDownload().toBlob(function(blob){S.dlBlob=blob;publish(blob)},"image/jpeg",.92);  /* guest download via QR (one strip) */
+}
+/* Open system print dialog for the 4x6 dual-strip sheet */
+function printSheet(blob){
+  var url=URL.createObjectURL(blob);
+  var iframe=document.createElement("iframe");
+  iframe.setAttribute("aria-hidden","true");
+  iframe.style.cssText="position:fixed;left:-10000px;top:0;width:4in;height:6in;border:0";
+  document.body.appendChild(iframe);
+  var win=iframe.contentWindow,doc=iframe.contentDocument,done=false;
+  function cleanup(){if(done)return;done=true;try{iframe.remove()}catch(e){}try{URL.revokeObjectURL(url)}catch(e){}}
+  if(!win||!doc){cleanup();return}
+  var n=Math.max(1,Math.min(4,Math.round(cfg.copies)||1)),imgs="";
+  for(var i=0;i<n;i++)imgs+='<img alt=""/>';
+  doc.open();
+  doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Print 4x6</title><style>@page{size:4in 6in;margin:0}html,body{margin:0;padding:0}img{display:block;width:4in;height:6in;object-fit:contain;page-break-after:always}img:last-child{page-break-after:auto}</style></head><body>'+imgs+'</body></html>');
+  doc.close();
+  var list=doc.querySelectorAll("img");
+  if(!list.length){cleanup();return}
+  function goPrint(){try{win.focus();win.print()}catch(e){cleanup()}}
+  win.addEventListener("afterprint",function(){setTimeout(cleanup,200)});
+  setTimeout(cleanup,120000);
+  var left=list.length;
+  function ready(){if(--left<=0)requestAnimationFrame(function(){requestAnimationFrame(goPrint)})}
+  for(var j=0;j<list.length;j++){list[j].onload=ready;list[j].onerror=cleanup;list[j].src=url}
+}
+/* guest download (QR): one strip, 1200x3600 */
+function coverDraw(g,p,r,bias){var pw=p.width,ph=pw*r[3]/r[2];if(ph>p.height){ph=p.height;pw=ph*r[2]/r[3]}
+  g.drawImage(p,(p.width-pw)/2,(p.height-ph)*(bias==null?.4:bias),pw,ph,r[0],r[1],r[2],r[3])}
+function buildDownload(){var c=document.createElement("canvas");c.width=SW*2;c.height=SH*2;drawStrip(c.getContext("2d"),2,S.shots,S.lens||0);return c}
+function saveBlob(b,name){var a=document.createElement("a"),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
+/* print file: the full 4x6 sheet (2 strips side by side), 2400x3600 */
+function buildSheet(){var c=document.createElement("canvas");c.width=SW*4;c.height=SH*2;drawSheet(c.getContext("2d"),2,S.shots,S.lens||0);return c}
+function qrMsg(m){var e=$("#qrmsg");e.textContent=m||"";e.hidden=!m}
+function isHttpUrl(s){return typeof s==="string"&&/^https?:\/\//i.test(s.trim())}
+function pickUploadFileUrl(j){
+  if(!j||typeof j!=="object")return"";
+  if(typeof j.file==="string"&&j.file.trim())return j.file.trim();
+  if(typeof j.url==="string"&&j.url.trim())return j.url.trim();
+  if(j.data&&typeof j.data.file==="string"&&j.data.file.trim())return j.data.file.trim();
+  return""}
+function qrBackupUrl(){var b=(cfg.qrBase||"").trim();if(!b||!isHttpUrl(b.split("#")[0]))return"";return b.split("#")[0]+"#"+(S.id||"")}
+function qrUploadFail(msg){$("#qr").innerHTML="";qrMsg(msg||"Upload gagal");$("#qrRetry").hidden=!S.dlBlob}
+function publish(blob){
+  if(!blob){qrUploadFail("Foto unduhan belum siap");return}
+  var url=(cfg.uploadUrl||"").trim()||DEFAULT_UPLOAD;
+  var auth=(cfg.uploadAuth||"").trim()||DEFAULT_AUTH;
+  if(!auth){qrUploadFail("Upload Authorization kosong — buka pengaturan (tahan pojok kiri atas)");return}
+  var id=S.id;
+  $("#qrRetry").hidden=true;
+  qrMsg("Mengunggah foto…");
+  var fd=new FormData();
+  fd.append("name","Chronos");
+  fd.append("phone","1");
+  fd.append("file",blob,"chronos.jpg");
+  fetch(url,{method:"POST",body:fd,headers:{Authorization:auth,Accept:"application/json"}}).then(function(r){
+    return r.text().then(function(t){
+      var j=null;try{j=t?JSON.parse(t):null}catch(e){}
+      if(!r.ok)throw new Error("HTTP "+r.status+(j&&j.message?" — "+j.message:""));
+      return j;
+    })
+  }).then(function(j){if(S.id!==id)return;
+    var link=pickUploadFileUrl(j);
+    if(isHttpUrl(link)){qrMsg("");renderQR(link);$("#qrRetry").hidden=true;return}
+    var backup=qrBackupUrl();
+    if(backup){qrMsg("Respon API tanpa URL — pakai link cadangan");renderQR(backup);return}
+    qrUploadFail("Respon API tidak ada field file (URL foto)");
+  }).catch(function(err){if(S.id!==id)return;
+    var backup=qrBackupUrl();
+    if(backup){qrMsg((err&&err.message?err.message:"Upload gagal")+" — pakai link cadangan");renderQR(backup);return}
+    qrUploadFail("Upload gagal — "+(err&&err.message?err.message:"cek internet & pengaturan API"));
+  })}
+function renderQR(text){
+  if(!isHttpUrl(text)){qrUploadFail("URL QR tidak valid");return}
+  var box=$("#qr");box.innerHTML="";
+  if(typeof window.qrcode!=="function"){qrUploadFail("QR tidak tersedia");return}
+  try{var q=qrcode(0,"M");q.addData(text.trim());q.make();var n=q.getModuleCount(),d="";
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))d+="M"+c+" "+r+"h1v1h-1z";
+    box.innerHTML='<svg viewBox="-1 -1 '+(n+2)+' '+(n+2)+'" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="'+d+'"/></svg>'}catch(e){qrUploadFail("QR tidak tersedia")}}
+$("#qrRetry").addEventListener("click",function(e){e.stopPropagation();bump();if(S.dlBlob)publish(S.dlBlob)});
+
+/* input */
+var usingKeys=false;
+stage.addEventListener("pointerdown",function(){usingKeys=false;bump()},true);
+stage.addEventListener("click",function(e){
+  var l=e.target.closest(".lens");if(l){chooseLens(+l.getAttribute("data-l"));return}
+  if(e.target.closest("#capBtn")){capture();return}
+  if(e.target.closest("#upBtn,#upBtnLens")){if(!S.busy)upFile.click();return}
+  var g=e.target.closest("[data-go]");if(g&&!g.disabled)go(g.getAttribute("data-go"));
+});
+document.addEventListener("keydown",function(e){
+  bump();if(["Shift","Control","Alt","Meta"].indexOf(e.key)<0)usingKeys=true;
+  var tag=(e.target&&e.target.tagName||"").toLowerCase();
+  var typing=tag==="input"||tag==="textarea"||tag==="select"||!!(e.target&&e.target.isContentEditable);
+  if(!typing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key==="1"){openAdmin();e.preventDefault();return}
+  if(admin.classList.contains("open")){if(e.key==="Escape")closeAdmin();return}
+  if((e.key==="m"||e.key==="M")&&(e.ctrlKey||e.altKey)){openAdmin();e.preventDefault();return}
+  if(!current)return;var id=current.getAttribute("data-screen");
+  if(id==="lens"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){var i=S.lens===null?(e.key==="ArrowLeft"?0:0):(S.lens+(e.key==="ArrowRight"?1:2))%3;
+    chooseLens(i);try{$('.lens[data-l="'+i+'"]').focus({preventScroll:true})}catch(_){}e.preventDefault();return}
+  if(e.key==="Enter"||e.key===" "){var a=document.activeElement;
+    if(a&&a.classList&&a.classList.contains("lens")){e.preventDefault();if(S.lens!==null)$("#lensNext").click();return}
+    if(!a||!stage.contains(a)||a===document.body){var p=current.querySelector(".cta:not([disabled])");if(p){e.preventDefault();p.click()}}}
+});
+
+/* idle reset */
+var lastAct=Date.now();function bump(){lastAct=Date.now()}
+setInterval(function(){if(!cfg.idle||admin.classList.contains("open")||S.busy)return;
+  if(current&&current.getAttribute("data-screen")!=="start"&&Date.now()-lastAct>cfg.idle*1000)go("start")},1000);
+
+function glitch(){} /* no glitch FX in the CHRONOS look */
+function startAttract(){}
+var lastLens=0,lastCap=0;
+function loop(t){requestAnimationFrame(loop);if(document.hidden)return;
+  var id=current&&current.getAttribute("data-screen");
+  if(id==="capture"&&!S.freeze)Vision.update(Cam.frame(t));
+  if(id==="lens"&&t-lastLens>=500){lastLens=t;renderLens()}
+  if(id==="capture"&&!S.freeze&&t-lastCap>=33){lastCap=t;renderPreview(t)}
+}
+
+/* ================= admin popup (tap top-left, hold 2s, tombol 1, or Ctrl/Alt+M) ================= */
+var admin=$("#admin"),hot=$("#hot"),pressT=null;
+hot.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();openAdmin()});
+hot.addEventListener("pointerdown",function(){clearTimeout(pressT);pressT=setTimeout(openAdmin,2000)});
+["pointerup","pointerleave","pointercancel"].forEach(function(ev){hot.addEventListener(ev,function(){clearTimeout(pressT)})});
+admin.addEventListener("click",function(e){if(e.target===admin)closeAdmin()});
+function openAdmin(){
+  var sel=$("#camSel");sel.innerHTML='<option value="">Otomatis (kamera depan / default)</option>';
+  if(navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices)navigator.mediaDevices.enumerateDevices().then(function(ds){
+    ds.filter(function(d){return d.kind==="videoinput"}).forEach(function(d,i){var o=document.createElement("option");o.value=d.deviceId;o.textContent=d.label||("Kamera "+(i+1));if(d.deviceId===cfg.cam)o.selected=true;sel.appendChild(o)})}).catch(function(){});
+  $("#mirror").checked=cfg.mirror;$("#removeBg").checked=cfg.removeBg!==false;
+  $("#upUrl").value=cfg.uploadUrl||DEFAULT_UPLOAD;$("#upAuth").value=cfg.uploadAuth||DEFAULT_AUTH;
+  $("#qrBase").value=cfg.qrBase;$("#idle").value=cfg.idle;$("#rot").value=String(cfg.rotate||0);
+  $("#autoPrint").checked=cfg.autoPrint!==false;$("#copies").value=cfg.copies||1;$("#admMsg").textContent="";
+  admin.classList.add("open");var card=admin.querySelector(".card");if(card)card.scrollTop=0;try{$("#admTitle").focus({preventScroll:true})}catch(e){}}
+function closeAdmin(){admin.classList.remove("open");bump()}
+$("#admClose").addEventListener("click",closeAdmin);
+$("#admSave").addEventListener("click",function(){
+  var camChanged=$("#camSel").value!==cfg.cam;cfg.cam=$("#camSel").value;cfg.mirror=$("#mirror").checked;cfg.removeBg=$("#removeBg").checked;
+  cfg.uploadUrl=$("#upUrl").value.trim()||DEFAULT_UPLOAD;cfg.uploadAuth=$("#upAuth").value.trim()||DEFAULT_AUTH;cfg.qrBase=$("#qrBase").value.trim();
+  var iv=parseInt($("#idle").value,10);cfg.idle=isNaN(iv)?60:Math.max(0,Math.min(600,iv));cfg.rotate=+$("#rot").value||0;
+  cfg.autoPrint=$("#autoPrint").checked;var cp=parseInt($("#copies").value,10);cfg.copies=isNaN(cp)?1:Math.max(1,Math.min(4,cp));fit();
+  if(camChanged&&Cam.state()!=="idle")Cam.restart();
+  $("#admMsg").textContent=saveCfg()?"Tersimpan.":"Tersimpan untuk sesi ini saja (penyimpanan perangkat tidak tersedia).";});
+$("#admDl").addEventListener("click",function(){if(!S.blob){$("#admMsg").textContent="Belum ada foto.";return}saveBlob(S.blob,"chronos-print-"+S.id+".jpg")});
+$("#admDl2").addEventListener("click",function(){if(!S.dlBlob){$("#admMsg").textContent="Belum ada foto.";return}saveBlob(S.dlBlob,"chronos-"+S.id+".jpg")});
+$("#admFs").addEventListener("click",function(){var el=document.documentElement;
+  if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen()}else if(el.requestFullscreen){el.requestFullscreen().catch(function(){})}});
+
+/* ================= background: black curtain on every screen (4K, cover-fit, soft warm top light) ================= */
+function buildBackgrounds(){return new Promise(function(res){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src="assets/curtain.jpg"})
+  .then(function(im){[bgA,bgB].forEach(function(c){var g=c.getContext("2d"),W=c.width,H=c.height;g.setTransform(1,0,0,1,0,0);
+    g.fillStyle="#050404";g.fillRect(0,0,W,H);
+    if(im){var s=Math.max(W/im.naturalWidth,H/im.naturalHeight),dw=im.naturalWidth*s,dh=im.naturalHeight*s;g.imageSmoothingQuality="high";g.drawImage(im,(W-dw)/2,(H-dh)/2,dw,dh)}
+    var sp=g.createRadialGradient(W/2,H*.18,0,W/2,H*.18,H*.55);sp.addColorStop(0,"rgba(255,222,160,.16)");sp.addColorStop(1,"rgba(255,222,160,0)");
+    g.globalCompositeOperation="screen";g.fillStyle=sp;g.fillRect(0,0,W,H);g.globalCompositeOperation="source-over"});BG_READY=true;drawAmbients()})}
+
+/* staggered headlines: shrink the font until the widest cascaded line fits its right edge */
+function fitStagger(){$$(".stag span").forEach(function(sp){sp.setAttribute("data-text",sp.textContent)});$$(".stag[data-fit]").forEach(function(el){var lim=+el.getAttribute("data-fit"),left=parseFloat(el.style.left)||0,fs=parseFloat(el.style.fontSize)||100;
+  el.style.fontSize=fs+"px";var w=el.offsetWidth;if(left+w>lim)el.style.fontSize=Math.floor(fs*(lim-left)/w)+"px"})}
+
+/* ================= boot ================= */
+window.addEventListener("resize",fit);sizeCanvases();fit();
+requestAnimationFrame(loop);
+(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){fitStagger();return buildBackgrounds()}).then(function(){go("start")},function(){go("start")});
+window.__pd={lenses:LENSES,buildSheet:buildSheet,renderLens:renderLens,go:go,chooseLens:chooseLens,capture:capture,S:S,cam:Cam,fx:FX,vision:Vision,cutout:cutout};
+})();
+</script>
+</body>
+</html>
