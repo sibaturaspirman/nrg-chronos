@@ -25,7 +25,7 @@ the camera and the frame-window detection both need it).
 - Remove bg edge: Vision mask alpha = smoothstep(.3,.7) of the confidence, live frames blended 45% with the previous mask, then `featherMask()` blurs it (`FEATHER` = px per 1000 px width).
 - Tagline "CURIOSITY BEYOND TIME" (`TAGLINE`, IQOS bold, up to `TAG_PX` 34, shrinks to fit `TAG_MAXW`) is drawn in `drawSheet` above each strip, engraved (`hi` edge + `ink` per lens). To make room, each strip of the frame art + its windows is scaled by `FS` = (1800-`DROP`)/1800 (~98%, proportional) and sits on the bottom edge; the sheet stays 1200x1800 (print 2400x3600).
 - Start-screen logo = `assets/logo-chronos.webp` (client file).
-- No glitch FX, no "Jarak foto" panel (slots come from the frame art). localStorage key `nrg_chronos_v1`.
+- No glitch FX. localStorage key `nrg_chronos_v1`. **Jarak foto** (admin button, key `2`, or Ctrl/Alt+L) stores `cfg.layout.preview` / `printL` / `printR`, each `{x,left,size,top,gap}`. `LAY_DEF` is a no-op on the detected frame windows; sliders shift and scale that strip (frame + photos together). Preview drives the on-screen strip; print L/R drive each half of the 4x6.
 - QR upload matches Brightspot: `publish()` POSTs the strip JPEG (`buildDownload`, 1200×3600) to `cfg.uploadUrl` (default `https://photo-ai-iims.zirolu.id/v1/jdmfest`) with `Authorization: cfg.uploadAuth`, multipart `name`/`phone`/`file` (name `Chronos`, phone `1`, file `chronos.jpg`). Response `file` URL → QR. Fallback QR uses `cfg.qrBase` + session ID on failure/offline. Retry button `#qrRetry`.
 - `window.__pd`: `go`, `chooseLens`, `capture`, `S`, `cam` (`cam.setPhoto(img)` replaces the camera), `lenses`, `buildSheet`.
 

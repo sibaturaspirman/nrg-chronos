@@ -254,6 +254,26 @@ body{font-family:"IQOS",system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(-
 .admin select,.admin input{background:#2a2014}
 .admin button{background:#3a2c18}
 .admin button.pri{background:#8c672b;border-color:#c9a35b}
+/* Jarak foto: same controls as Brightspot, Chronos gold */
+.lay{position:absolute;inset:0;z-index:31;display:none;background:rgba(8,6,4,.82);color:#f3e6c8;user-select:auto;-webkit-user-select:auto}
+.lay.open{display:block}
+.lay .card{position:absolute;left:60px;right:60px;top:60px;bottom:60px;background:#16110c;border:2px solid #c9a35b;border-radius:22px;padding:30px 40px;display:flex;flex-direction:column;gap:16px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.lay .hd{display:flex;align-items:center;justify-content:space-between}
+.lay h2{margin:0;font-size:46px;letter-spacing:.1em;color:#f3e6c8}
+.lay .x{background:none;border:0;color:#f1d999;font:inherit;font-size:30px;text-decoration:underline;cursor:pointer;padding:10px}
+.lay .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.lay .tabs button{font:inherit;font-weight:700;font-size:26px;letter-spacing:.06em;min-height:84px;border-radius:12px;border:2px solid rgba(201,163,91,.35);background:rgba(255,255,255,.06);color:#f3e6c8;cursor:pointer}
+.lay .tabs button[aria-selected=true]{background:#f3e6c8;color:#1a1206;border-color:#f1d999}
+.lay .pvw{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border-radius:12px;padding:14px}
+.lay .pvw canvas{max-width:100%;max-height:100%;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.lay .note{margin:-4px 0 0;font-size:22px;color:#d9c49a;text-align:center}
+.lay .sl{display:grid;grid-template-columns:1fr 210px;gap:4px 20px;align-items:center}
+.lay .sl label{font-size:28px;letter-spacing:.1em;color:#f3e6c8}
+.lay .sl input[type=number]{font:inherit;font-size:32px;text-align:right;color:#f3e6c8;background:#2a2014;border:2px solid rgba(201,163,91,.45);border-radius:10px;padding:6px 16px;width:210px}
+.lay input[type=range]{grid-column:1/3;width:100%;height:56px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+.lay input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:rgba(243,230,200,.28)}
+.lay input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:52px;height:52px;margin-top:-18px;border-radius:50%;background:#c9a35b;border:4px solid #f3e6c8;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.lay .rst{font:inherit;font-weight:700;font-size:28px;letter-spacing:.08em;min-height:84px;border-radius:12px;border:2px solid rgba(201,163,91,.55);background:transparent;color:#f3e6c8;cursor:pointer}
 
 @media (prefers-reduced-motion: reduce){
   .screen.active,.screen.leaving,.bg{transition:none}
@@ -341,6 +361,9 @@ body{font-family:"IQOS",system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(-
    <div class="card">
     <h2 id="admTitle" tabindex="-1">Pengaturan kiosk</h2>
     <p class="s">Tersimpan di perangkat ini. Buka: ketuk pojok kiri atas, atau tombol <strong>1</strong>.</p>
+    <div class="row">
+      <button id="admLay" type="button">Jarak foto (preview / print) — tombol <strong>2</strong></button>
+    </div>
     <label for="camSel">Kamera</label>
     <select id="camSel"></select>
     <p class="help">Pilih webcam yang dipakai. Kalau kosong, izinkan akses kamera dulu lalu buka panel ini lagi.</p>
@@ -378,6 +401,14 @@ body{font-family:"IQOS",system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(-
     <p class="ok" id="admMsg" role="status"></p>
    </div>
   </div>
+  <div class="lay" id="lay" role="dialog" aria-modal="true" aria-labelledby="layTitle"><div class="card">
+    <div class="hd"><h2 id="layTitle">JARAK FOTO</h2><button class="x" id="layClose" type="button">Tutup</button></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-t="preview">PREVIEW</button><button type="button" role="tab" data-t="printL">PRINT KIRI</button><button type="button" role="tab" data-t="printR">PRINT KANAN</button></div>
+    <div class="pvw"><canvas id="layC" role="img" aria-label="Contoh hasil dengan pengaturan ini"></canvas></div>
+    <p class="note" id="layNote"></p>
+    <div id="laySl"></div>
+    <button class="rst" id="layReset" type="button">RESET DEFAULT</button>
+  </div></div>
 </div>
 </div>
 
@@ -389,8 +420,13 @@ body{font-family:"IQOS",system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(-
 var KEY="nrg_chronos_v1";
 var DEFAULT_UPLOAD="https://photo-ai-iims.zirolu.id/v1/jdmfest";
 var DEFAULT_AUTH="de2e0cc3-65da-48a4-8473-484f29386d61:xZC8Zo4DAWR5Yh6Lrq4QE3aaRYJl9lss";
+/* photo nudge per strip, fractions of the strip. Defaults draw the frame art exactly as detected. */
+var LAY_DEF={x:0,left:.054,size:.894,top:.07,gap:.025};
+var LAY_KEYS=[["x","GESER X",-.15,.15],["left","LEFT",0,.3],["size","SIZE",.5,1.1],["top","TOP",0,.3],["gap","GAP",0,.08]];
+function normLay(o){var r={};["preview","printL","printR"].forEach(function(t){var s=(o&&o[t])||{},d={};
+  Object.keys(LAY_DEF).forEach(function(k){d[k]=typeof s[k]==="number"&&isFinite(s[k])?s[k]:LAY_DEF[k]});r[t]=d});return r}
 function loadCfg(){var c={};try{c=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){c={}}
-  return{cam:typeof c.cam==="string"?c.cam:"",mirror:c.mirror!==false,
+  return{layout:normLay(c.layout),cam:typeof c.cam==="string"?c.cam:"",mirror:c.mirror!==false,
     uploadUrl:typeof c.uploadUrl==="string"?c.uploadUrl:DEFAULT_UPLOAD,
     uploadAuth:typeof c.uploadAuth==="string"?c.uploadAuth:DEFAULT_AUTH,
     qrBase:typeof c.qrBase==="string"?c.qrBase:"",removeBg:c.removeBg!==false,idle:typeof c.idle==="number"?c.idle:60,rotate:(c.rotate===90||c.rotate===270)?c.rotate:0,
@@ -603,6 +639,7 @@ function prepFrame(L){var im=new Image();im.onload=function(){L.art=im;
     if(n>=N*.02)slots.push([bx0/W,by0/H,(bx1-bx0+1)/W,(by1-by0+1)/H])}
   /* slot -> photo: upper window of a strip = shot 1, lower = shot 2 */
   L.slots=slots.map(function(r){return r.concat(r[1]+r[3]/2<.5?0:1)});
+  try{if(lay&&lay.classList.contains("open"))drawLay()}catch(e){}
   };im.src=L.src}
 LENSES.forEach(prepFrame);
 /* Room for the tagline: each strip of the frame art (and its photo windows) is scaled by FS = (SH-DROP)/SH (~98%,
@@ -610,24 +647,32 @@ LENSES.forEach(prepFrame);
    1200x1800 (4x6). Behind it: the full art (its plain outer edges show in the thin side gaps) and, in the top band,
    the clean top rows of the art (0-28, plain metal) stretched. */
 var DROP=40,FS=(SH-DROP)/SH,TAGLINE="CURIOSITY BEYOND TIME",TAG_PX=34,TAG_MAXW=500;
-function drawSheet(g,k,photos,li){var L=LENSES[li]||LENSES[0],FW=SW*2,off=SW*(1-FS)/2,A=L.art;
+/* LAY_DEF is a no-op: x/left/top/gap are offsets from the detected windows, size is a scale of 1. */
+function layAdjust(lay){lay=lay||LAY_DEF;return{tx:(lay.x-LAY_DEF.x)*SW+(lay.left-LAY_DEF.left)*SW,ty:(lay.top-LAY_DEF.top)*SH,s:(lay.size||LAY_DEF.size)/LAY_DEF.size,extra:(lay.gap-LAY_DEF.gap)*SH}}
+function halfSlots(lens,half){var FW=SW*2;return(lens.slots||[]).filter(function(s){return(s[0]*FW>=SW)===(half===1)}).sort(function(a,b){return a[1]-b[1]})}
+function slotRect(s){var FW=SW*2,x=s[0]*FW,h0=x>=SW?SW:0,off=SW*(1-FS)/2;return[h0+off+(x-h0)*FS,DROP+s[1]*SH*FS,s[2]*FW*FS,s[3]*SH*FS]}
+function drawSheet(g,k,photos,li,mode){var lens=LENSES[li]||LENSES[0],FW=SW*2,off=SW*(1-FS)/2,A=lens.art;
   g.save();g.transform(k,0,0,k,0,0);g.fillStyle="#0b0908";g.fillRect(0,0,FW,SH);g.imageSmoothingQuality="high";
-  if(A){var iw=A.naturalWidth,ih=A.naturalHeight,sx=iw/FW,sy=ih/SH;
-    /* backing: full art below the band (its plain outer edges fill the thin side gaps) + stretched clean top rows in the band */
+  if(A){var iw=A.naturalWidth,ih=A.naturalHeight,sy=ih/SH;
     g.save();g.beginPath();g.rect(0,DROP,FW,SH-DROP);g.clip();g.drawImage(A,0,0,FW,SH);g.restore();
     g.drawImage(A,0,0,iw,28*sy,0,0,FW,DROP+2)}
-  (L.slots||[]).forEach(function(s){var p=photos[s[4]],x=s[0]*FW,h0=x>=SW?SW:0,
-      r=[h0+off+(x-h0)*FS,DROP+s[1]*SH*FS,s[2]*FW*FS,s[3]*SH*FS];
-    if(p)coverDraw(g,p,r,.35);else{g.fillStyle="#000";g.fillRect(r[0],r[1],r[2],r[3])}});
-  if(A)[0,SW].forEach(function(h0){g.drawImage(A,h0*sx,0,SW*sx,ih,h0+off,DROP,SW*FS,SH*FS)});
-  /* tagline (IQOS bold), centred in the band above the top ornament, "engraved": light edge + dark ink */
-  g.textAlign="center";g.textBaseline="alphabetic";g.letterSpacing="3px";
-  var fs=TAG_PX;g.font="700 "+fs+"px IQOS";while(fs>16&&g.measureText(TAGLINE).width>TAG_MAXW){fs--;g.font="700 "+fs+"px IQOS"}
-  var y=Math.round(DROP/2+19+fs*.35);
-  [SW/2,SW*1.5].forEach(function(cx){g.fillStyle=L.hi;g.fillText(TAGLINE,cx+2.5,y+1.2);g.fillStyle=L.ink;g.fillText(TAGLINE,cx+1.5,y)});
+  [0,1].forEach(function(half){var lay=mode==="print"?cfg.layout[half?"printR":"printL"]:cfg.layout.preview,adj=layAdjust(lay),h0=half*SW;
+    var slots=halfSlots(lens,half),mid=SH/2;if(slots.length>=2){var a=slotRect(slots[0]),b=slotRect(slots[1]);mid=((a[1]+a[3])+b[1])/2}
+    var cx=h0+SW/2,cy=SH/2;g.save();g.translate(cx+adj.tx,cy+adj.ty);g.scale(adj.s,adj.s);g.translate(-cx,-cy);
+    slots.forEach(function(s,i){var r=slotRect(s),dy=slots.length>=2?(i===0?-adj.extra/2:adj.extra/2):0;r[1]+=dy;var p=photos[s[4]];
+      if(p)coverDraw(g,p,r,.35);else{g.fillStyle="#000";g.fillRect(r[0],r[1],r[2],r[3])}});
+    if(A){var srcX=h0*(iw/FW),srcW=SW*(iw/FW),destX=h0+off,destY=DROP,destW=SW*FS,destH=SH*FS;
+      if(slots.length<2||Math.abs(adj.extra)<0.4)g.drawImage(A,srcX,0,srcW,ih,destX,destY,destW,destH);
+      else{var f=Math.max(.05,Math.min(.95,(mid-destY)/destH));
+        g.drawImage(A,srcX,0,srcW,ih*f,destX,destY-adj.extra/2,destW,destH*f);
+        g.drawImage(A,srcX,ih*f,srcW,ih*(1-f),destX,destY+destH*f+adj.extra/2,destW,destH*(1-f))}}
+    g.textAlign="center";g.textBaseline="alphabetic";g.letterSpacing="3px";
+    var fs=TAG_PX;g.font="700 "+fs+"px IQOS";while(fs>16&&g.measureText(TAGLINE).width>TAG_MAXW){fs--;g.font="700 "+fs+"px IQOS"}
+    var y=Math.round(DROP/2+19+fs*.35);g.fillStyle=lens.hi;g.fillText(TAGLINE,h0+SW/2+2.5,y+1.2);g.fillStyle=lens.ink;g.fillText(TAGLINE,h0+SW/2+1.5,y);
+    g.restore()});
   g.restore()}
-/* one strip = left half of the sheet */
-function drawStrip(g,k,photos,li){g.save();g.beginPath();g.rect(0,0,SW*k,SH*k);g.clip();drawSheet(g,k,photos,li);g.restore()}
+/* one strip = left half of the sheet (preview layout) */
+function drawStrip(g,k,photos,li){g.save();g.beginPath();g.rect(0,0,SW*k,SH*k);g.clip();drawSheet(g,k,photos,li,"preview");g.restore()}
 
 /* ================= screens / navigation ================= */
 var current=null,S={lens:null,shots:[null,null],idx:0,busy:false,id:null,blob:null,strip:null};
@@ -751,8 +796,11 @@ function coverDraw(g,p,r,bias){var pw=p.width,ph=pw*r[3]/r[2];if(ph>p.height){ph
   g.drawImage(p,(p.width-pw)/2,(p.height-ph)*(bias==null?.4:bias),pw,ph,r[0],r[1],r[2],r[3])}
 function buildDownload(){var c=document.createElement("canvas");c.width=SW*2;c.height=SH*2;drawStrip(c.getContext("2d"),2,S.shots,S.lens||0);return c}
 function saveBlob(b,name){var a=document.createElement("a"),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
-/* print file: the full 4x6 sheet (2 strips side by side), 2400x3600 */
-function buildSheet(){var c=document.createElement("canvas");c.width=SW*4;c.height=SH*2;drawSheet(c.getContext("2d"),2,S.shots,S.lens||0);return c}
+/* print file: the full 4x6 sheet (2 strips side by side), 2400x3600, printL / printR layouts */
+function buildSheet(){var c=document.createElement("canvas");c.width=SW*4;c.height=SH*2;drawSheet(c.getContext("2d"),2,S.shots,S.lens||0,"print");return c}
+function refreshResult(){if(!S.strip)return;var c=$("#stripC"),c2=$("#stripC2");drawStrip(c.getContext("2d"),2,S.shots,S.lens||0);
+  var g2=c2.getContext("2d");g2.clearRect(0,0,c2.width,c2.height);g2.drawImage(c,0,0);
+  var n=S.sheetN=(S.sheetN||0)+1,id=S.id;buildSheet().toBlob(function(b){if(b&&n===S.sheetN&&id===S.id)S.blob=b},"image/jpeg",.92)}
 function qrMsg(m){var e=$("#qrmsg");e.textContent=m||"";e.hidden=!m}
 function isHttpUrl(s){return typeof s==="string"&&/^https?:\/\//i.test(s.trim())}
 function pickUploadFileUrl(j){
@@ -814,9 +862,12 @@ document.addEventListener("keydown",function(e){
   bump();if(["Shift","Control","Alt","Meta"].indexOf(e.key)<0)usingKeys=true;
   var tag=(e.target&&e.target.tagName||"").toLowerCase();
   var typing=tag==="input"||tag==="textarea"||tag==="select"||!!(e.target&&e.target.isContentEditable);
+  if(lay&&lay.classList.contains("open")){if(e.key==="Escape")closeLay();return}
   if(!typing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key==="1"){openAdmin();e.preventDefault();return}
+  if(!typing&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key==="2"){openLay();e.preventDefault();return}
   if(admin.classList.contains("open")){if(e.key==="Escape")closeAdmin();return}
   if((e.key==="m"||e.key==="M")&&(e.ctrlKey||e.altKey)){openAdmin();e.preventDefault();return}
+  if((e.key==="l"||e.key==="L")&&(e.ctrlKey||e.altKey)){openLay();e.preventDefault();return}
   if(!current)return;var id=current.getAttribute("data-screen");
   if(id==="lens"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){var i=S.lens===null?(e.key==="ArrowLeft"?0:0):(S.lens+(e.key==="ArrowRight"?1:2))%3;
     chooseLens(i);try{$('.lens[data-l="'+i+'"]').focus({preventScroll:true})}catch(_){}e.preventDefault();return}
@@ -827,7 +878,7 @@ document.addEventListener("keydown",function(e){
 
 /* idle reset */
 var lastAct=Date.now();function bump(){lastAct=Date.now()}
-setInterval(function(){if(!cfg.idle||admin.classList.contains("open")||S.busy)return;
+setInterval(function(){if(!cfg.idle||admin.classList.contains("open")||(lay&&lay.classList.contains("open"))||S.busy)return;
   if(current&&current.getAttribute("data-screen")!=="start"&&Date.now()-lastAct>cfg.idle*1000)go("start")},1000);
 
 function glitch(){} /* no glitch FX in the CHRONOS look */
@@ -866,6 +917,36 @@ $("#admSave").addEventListener("click",function(){
   $("#admMsg").textContent=saveCfg()?"Tersimpan.":"Tersimpan untuk sesi ini saja (penyimpanan perangkat tidak tersedia).";});
 $("#admDl").addEventListener("click",function(){if(!S.blob){$("#admMsg").textContent="Belum ada foto.";return}saveBlob(S.blob,"chronos-print-"+S.id+".jpg")});
 $("#admDl2").addEventListener("click",function(){if(!S.dlBlob){$("#admMsg").textContent="Belum ada foto.";return}saveBlob(S.dlBlob,"chronos-"+S.id+".jpg")});
+/* ---- Jarak foto (admin button, tombol 2, or Ctrl/Alt+L) ---- */
+var lay=$("#lay"),layC=$("#layC"),layT="preview",laySaveT=null;
+var LAY_NOTE={preview:"Strip yang tampil di layar (pilih frame & hasil).",printL:"Strip kiri di kertas print 4x6 (garis emas = yang sedang diatur).",printR:"Strip kanan di kertas print 4x6 (garis emas = yang sedang diatur)."};
+(function(){var h="";LAY_KEYS.forEach(function(d){var a=' step="0.001" min="'+d[2]+'" max="'+d[3]+'"';
+  h+='<div class="sl"><label for="ln-'+d[0]+'">'+d[1]+'</label><input type="number" inputmode="decimal" id="ln-'+d[0]+'"'+a+'><input type="range" id="lr-'+d[0]+'"'+a+' aria-label="'+d[1]+'"></div>'});
+  $("#laySl").innerHTML=h})();
+function layPhotos(){return(S.shots[0]&&S.shots[1])?S.shots:[null,null]}
+function drawLay(){var ph=layPhotos(),li=S.lens||0,g;
+  if(layT==="preview"){layC.width=SW;layC.height=SH;drawStrip(layC.getContext("2d"),1,ph,li);return}
+  layC.width=SW*2;layC.height=SH;g=layC.getContext("2d");drawSheet(g,1,ph,li,"print");
+  g.strokeStyle="#f1d999";g.lineWidth=8;g.strokeRect((layT==="printL"?0:SW)+6,6,SW-12,SH-12)}
+function laySync(){var L=cfg.layout[layT];
+  LAY_KEYS.forEach(function(d){$("#lr-"+d[0]).value=L[d[0]];$("#ln-"+d[0]).value=L[d[0]].toFixed(3)});
+  $$("#lay .tabs button").forEach(function(b){b.setAttribute("aria-selected",b.getAttribute("data-t")===layT?"true":"false")});
+  $("#layNote").textContent=LAY_NOTE[layT];drawLay()}
+function laySet(k,v,fromNum){var d=LAY_KEYS.filter(function(x){return x[0]===k})[0];v=parseFloat(String(v).replace(",","."));if(isNaN(v))return;
+  v=Math.round(Math.max(d[2],Math.min(d[3],v))*1000)/1000;cfg.layout[layT][k]=v;
+  $("#lr-"+k).value=v;if(!fromNum||document.activeElement!==$("#ln-"+k))$("#ln-"+k).value=v.toFixed(3);
+  drawLay();clearTimeout(laySaveT);laySaveT=setTimeout(layApply,250)}
+function layApply(){saveCfg();var id=current&&current.getAttribute("data-screen");if(id==="result")refreshResult();else if(id==="lens")renderLens()}
+LAY_KEYS.forEach(function(d){var k=d[0];
+  $("#lr-"+k).addEventListener("input",function(){laySet(k,this.value)});
+  $("#ln-"+k).addEventListener("input",function(){laySet(k,this.value,true)});
+  $("#ln-"+k).addEventListener("change",function(){laySet(k,this.value)})});
+$$("#lay .tabs button").forEach(function(b){b.addEventListener("click",function(){layT=b.getAttribute("data-t");laySync()})});
+$("#layReset").addEventListener("click",function(){var d={};Object.keys(LAY_DEF).forEach(function(k){d[k]=LAY_DEF[k]});cfg.layout[layT]=d;laySync();layApply()});
+function openLay(){lay.classList.add("open");laySync();try{$("#layClose").focus({preventScroll:true})}catch(e){}}
+function closeLay(){clearTimeout(laySaveT);layApply();lay.classList.remove("open");bump()}
+$("#layClose").addEventListener("click",closeLay);
+$("#admLay").addEventListener("click",openLay);
 $("#admFs").addEventListener("click",function(){var el=document.documentElement;
   if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen()}else if(el.requestFullscreen){el.requestFullscreen().catch(function(){})}});
 
